@@ -126,7 +126,7 @@ export function Catalog(): React.JSX.Element {
                     <div className="font-medium text-sm">
                       {m.material} <span className="text-gray-600">· {m.type}</span>
                     </div>
-                    <TempBadges temp={m.temp} />
+                    <div className="flex items-center gap-2"><TempBadges temp={m.temp} />{m.tempSource === 'generic' && <span className="text-[10px] text-gray-500">{t('cat.genericTemp')}</span>}</div>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {m.colors.map((col) => {
