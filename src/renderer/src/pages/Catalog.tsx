@@ -12,7 +12,6 @@ export function Catalog(): React.JSX.Element {
   const { notify } = useToast()
   const { t } = useI18n()
   const [q, setQ] = useState('')
-  const [region, setRegion] = useState<'Hepsi'>('Hepsi')
   const [added, setAdded] = useState<string | null>(null)
   const [syncStatus, setSyncStatus] = useState<CatalogSyncStatus | null>(null)
   const [syncing, setSyncing] = useState(false)
@@ -38,10 +37,7 @@ export function Catalog(): React.JSX.Element {
     } finally { setSyncing(false) }
   }
 
-  const brands = useMemo(
-    () => catalog,
-    [catalog, region]
-  )
+  const brands = useMemo(() => catalog, [catalog])
 
   const quickAdd = (brand: string, m: CatalogMaterial, col: CatalogColor): void => {
     addSpool({
@@ -92,25 +88,7 @@ export function Catalog(): React.JSX.Element {
           {syncing ? t('cat.syncing') : t('cat.sync')}
         </button>
       </div>
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
-          <input className="input pl-9" placeholder={t('cat.search')} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <div className="flex gap-1 bg-ink-800 rounded-xl p-1">
-          {(['Hepsi'] as const).map((r) => (
-            <button
-              key={r}
-              onClick={() => setRegion(r)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                region === r ? 'bg-bambu text-black' : 'text-gray-400 hover:text-gray-200'
-              }`}
-            >
-              {r === 'Hepsi' ? t('common.all') : r}
-            </button>
-          ))}
-        </div>
-      </div>
+
 
       <p className="text-xs text-gray-500">{t('cat.clickHint')}</p>
 
