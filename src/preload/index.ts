@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AppData,
+  SyncStatus,
   CatalogBrand,
   CatalogSyncStatus,
   AmsState,
@@ -30,6 +31,14 @@ interface TasksResult {
 const api = {
   getData: (): Promise<AppData> => ipcRenderer.invoke('data:get'),
   saveData: (data: AppData): Promise<boolean> => ipcRenderer.invoke('data:save', data),
+  onDataChanged: (cb: (data: AppData) => void): (() => void) => {
+    const handler = (_e: unknown, data: AppData): void => cb(data)
+    ipcRenderer.on('data:changed', handler)
+    return () => ipcRenderer.removeListener('data:changed', handler)
+  },
+  getSyncStatus: (): Promise<SyncStatus> => ipcRenderer.invoke('sync:status'),
+  chooseSyncFolder: (): Promise<SyncStatus> => ipcRenderer.invoke('sync:choose'),
+  disableSync: (): Promise<SyncStatus> => ipcRenderer.invoke('sync:disable'),
   getCatalog: (): Promise<CatalogBrand[]> => ipcRenderer.invoke('catalog:get'),
   getCatalogStatus: (): Promise<CatalogSyncStatus> => ipcRenderer.invoke('catalog:getStatus'),
   syncCatalog: (force = true): Promise<CatalogSyncStatus> => ipcRenderer.invoke('catalog:sync', force),

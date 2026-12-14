@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import {
   Wifi,
   WifiOff,
+  CloudOff,
   FolderOpen,
   FolderSearch,
   Loader2,
@@ -17,7 +18,7 @@ import {
 } from 'lucide-react'
 import { useData } from '../state'
 import { useI18n, type Lang } from '../i18n'
-import type { StudioProfile, DiscoveredPrinter } from '../../../shared/types'
+import type { StudioProfile, DiscoveredPrinter, SyncStatus } from '../../../shared/types'
 
 export function Settings(): React.JSX.Element {
   const { data, ams, updateSettings, startTour } = useData()
@@ -530,6 +531,8 @@ export function Settings(): React.JSX.Element {
       </div>
 
       {/* General */}
+      <SyncCard />
+
       <div className="card p-5">
         <h2 className="font-semibold mb-4">{t('set.general')}</h2>
 
@@ -570,6 +573,59 @@ export function Settings(): React.JSX.Element {
           </button>
         </div>
       </div>
+    </div>
+  )
+}
+
+function SyncCard(): React.JSX.Element {
+  const { t } = useI18n()
+  const [st, setSt] = useState<SyncStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  React.useEffect(() => {
+    const load = (): void => { void window.api.getSyncStatus().then(setSt) }
+    load()
+    const timer = setInterval(load, 10000)
+    return () => clearInterval(timer)
+  }, [])
+  const run = async (fn: () => Promise<SyncStatus>): Promise<void> => {
+    setBusy(true)
+    try { setSt(await fn()) } finally { setBusy(false) }
+  }
+  const on = Boolean(st?.folder)
+  return (
+    <div className="card p-5">
+      <h2 className="font-semibold flex items-center gap-2 mb-1">
+        <Cloud size={18} className="text-bambu" /> {t('sync.title')}
+      </h2>
+      <p className="text-xs text-gray-500 mb-4">{t('sync.desc')}</p>
+      <div className={`rounded-xl border p-3.5 flex items-center gap-3 ${on ? 'border-bambu/30 bg-bambu/5' : 'border-ink-600'}`}>
+        <div className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${on ? 'bg-bambu text-[#fcfbf7]' : 'bg-ink-700 text-gray-500'}`}>
+          {on ? <Cloud size={17} /> : <CloudOff size={17} />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm font-medium">{on ? t('sync.on') : t('sync.off')}</div>
+          <div className="text-xs text-gray-500 truncate" title={st?.file}>
+            {on ? st?.file : t('sync.offHint')}
+          </div>
+          {on && (
+            <div className="text-[11px] text-gray-500 mt-0.5">
+              {st?.lastSync ? t('sync.last', { date: new Date(st.lastSync).toLocaleString('es-ES') }) : t('sync.pending')}
+            </div>
+          )}
+          {st?.error && <div className="text-[11px] text-accent-red mt-0.5">{st.error}</div>}
+        </div>
+        <div className="flex gap-2 shrink-0">
+          <button className="btn-primary py-1.5" disabled={busy} onClick={() => run(window.api.chooseSyncFolder)}>
+            <FolderOpen size={15} /> {on ? t('sync.change') : t('sync.choose')}
+          </button>
+          {on && (
+            <button className="btn-ghost py-1.5" disabled={busy} onClick={() => run(window.api.disableSync)}>
+              {t('sync.disable')}
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="text-[11px] text-gray-500 mt-3">{t('sync.howto')}</p>
     </div>
   )
 }

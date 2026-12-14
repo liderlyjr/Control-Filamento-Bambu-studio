@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import { syncAmsSpools } from '../../shared/ams-sync'
 import type {
   AppData,
   CatalogBrand,
@@ -159,7 +160,9 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
     })()
     const offAms = window.api.onAmsState(setAms)
     const offCatalog = window.api.onCatalogUpdated(reloadCatalog)
-    return () => { offAms(); offCatalog() }
+    // Cambios hechos en el otro PC (carpeta compartida): se cargan sin recargar la app.
+    const offData = window.api.onDataChanged((d) => setData({ ...EMPTY, ...d, settings: { ...EMPTY.settings, ...d.settings } }))
+    return () => { offAms(); offCatalog(); offData() }
   }, [])
 
   // veri değişince main'e kaydet (ilk yüklemeyi atla)
@@ -171,33 +174,14 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
     window.api.saveData(data)
   }, [data, loaded])
 
-  // AMS otomatik senkron: rfid eşleşen spool'ların kalanını güncelle
+  // AMS automático: qué bobina hay en cada ranura (por RFID, o por tipo y color) y, con RFID, los gramos que quedan.
   useEffect(() => {
-    if (!loaded || !data.settings.amsAutoSync || !ams.connected) return
-    if (data.settings.rfidEnabled === false) return
+    if (!loaded || !data.settings.amsAutoSync || !ams.connected || !ams.trays.length) return
     setData((prev) => {
-      let changed = false
-      const spools = prev.spools.map((sp) => {
-        if (!sp.rfidUid) return sp
-        const tray = ams.trays.find((t) => t.rfidUid && t.rfidUid === sp.rfidUid)
-        if (!tray || tray.remainPercent === undefined || tray.remainPercent < 0) return sp
-        const newRemain = Math.round((sp.netWeightG * tray.remainPercent) / 100)
-        if (Math.abs(newRemain - sp.remainingG) > 2) {
-          changed = true
-          return {
-            ...sp,
-            remainingG: newRemain,
-            opened: sp.opened || newRemain < sp.netWeightG - 0.5,
-            amsUnit: tray.unit,
-            amsSlot: tray.slot,
-            updatedAt: new Date().toISOString()
-          }
-        }
-        return sp
-      })
-      return changed ? { ...prev, spools } : prev
+      const r = syncAmsSpools(prev.spools, ams.trays, prev.settings.rfidEnabled !== false)
+      return r.changed ? { ...prev, spools: r.spools } : prev
     })
-  }, [ams, loaded, data.settings.amsAutoSync])
+  }, [ams, loaded, data.settings.amsAutoSync, data.settings.rfidEnabled])
 
   const addSpool: DataContextValue['addSpool'] = (s) => {
     const now = new Date().toISOString()

@@ -1,8 +1,9 @@
 import { app, shell, BrowserWindow, ipcMain, dialog, Menu } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
-import { writeFileSync, mkdirSync } from 'fs'
-import { loadData, saveData, getDataFilePath } from './store'
+import { writeFileSync, mkdirSync, existsSync } from 'fs'
+import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, SHARED_FILE_NAME } from './store'
+import { mergeData } from '../shared/sync-merge'
 import { readStudioProfiles, findStudioPath } from './studio'
 import { connectPrinter, connectCloud, disconnectPrinter, getAmsState, onAmsState, refreshPrinter } from './printer'
 import { discoverPrinters } from './discover'
@@ -387,6 +388,49 @@ function registerIpc(): void {
     return mwColors(cloud.token, id)
   })
   ipcMain.handle('mw:searchBrowser', (_e, keyword: string, scrolls?: number) => mwSearchBrowser(keyword, scrolls))
+
+  onExternalChange((data) => {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('data:changed', data)
+  })
+  ipcMain.handle('sync:status', () => getSyncStatus())
+  ipcMain.handle('sync:disable', () => {
+    setSyncFolder(null, loadData())
+    return getSyncStatus()
+  })
+  ipcMain.handle('sync:choose', async () => {
+    if (!mainWindow) return getSyncStatus()
+    const suggestions = ['G:\\Mi unidad\\@NUUMLAB\\@INVENTARIO FILAMENTO', 'G:\\Mi unidad\\@NUUMLAB', 'G:\\My Drive\\@NUUMLAB', join(app.getPath('home'), 'Google Drive')]
+    const picked = await dialog.showOpenDialog(mainWindow, {
+      title: 'Carpeta compartida para el inventario (Google Drive, OneDrive…)',
+      defaultPath: suggestions.find((p) => existsSync(p)),
+      properties: ['openDirectory', 'createDirectory']
+    })
+    if (picked.canceled || !picked.filePaths[0]) return getSyncStatus()
+    const folder = picked.filePaths[0]
+    const mine = loadData()
+    let initial = mine
+    let other: ReturnType<typeof readSharedFile> = null
+    try { other = readSharedFile(join(folder, SHARED_FILE_NAME)) } catch { other = null }
+    if (other) {
+      const when = new Date(other.mtime).toLocaleString('es-ES')
+      const answer = await dialog.showMessageBox(mainWindow, {
+        type: 'question',
+        title: 'Ya hay un inventario en esa carpeta',
+        message: 'Esa carpeta ya tiene un inventario de Nuum Lab.',
+        detail: `En la carpeta: ${other.data.spools.length} bobinas y ${other.data.printLog.length} impresiones (guardado el ${when}).\nEn este PC: ${mine.spools.length} bobinas y ${mine.printLog.length} impresiones.\n\n«Combinar» junta los dos sin perder nada; si una bobina está en los dos, se queda la versión más reciente.`,
+        buttons: ['Combinar los dos', 'Usar el de la carpeta', 'Usar el de este PC', 'Cancelar'],
+        defaultId: 0,
+        cancelId: 3,
+        noLink: true
+      })
+      if (answer.response === 3) return getSyncStatus()
+      if (answer.response === 0) initial = mergeData(null, mine, other.data)
+      if (answer.response === 1) initial = { ...other.data, settings: { ...other.data.settings, studioPath: mine.settings.studioPath } }
+    }
+    setSyncFolder(folder, initial)
+    mainWindow.webContents.send('data:changed', initial)
+    return getSyncStatus()
+  })
 
   ipcMain.handle('app:openDataFolder', () => {
     shell.showItemInFolder(getDataFilePath())

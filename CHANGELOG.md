@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.0.6] - 2026-12-14
+
+### Añadido
+- Inventario compartido entre PCs: en Ajustes eliges una carpeta sincronizada (p. ej. Google Drive) y los dos PCs ven y guardan el mismo inventario. Los cambios hechos a la vez se combinan sin perder datos, y cada PC guarda su propia copia.
+- AMS automático: cada ranura se asocia sola a su bobina (por RFID, o por tipo y color), los gramos se actualizan con el RFID y las bobinas retiradas vuelven a la estantería. Si hay un filamento cargado que no está en el inventario, la ranura ofrece agregarlo.
+- `npm run check:sync`: pruebas de la sincronización y del AMS.
+
+### Cambiado
+- Carretes: el hueco gastado se ve mucho más desde los primeros gramos.
+
 ## [0.0.5] - 2026-12-14
 
 ### Añadido

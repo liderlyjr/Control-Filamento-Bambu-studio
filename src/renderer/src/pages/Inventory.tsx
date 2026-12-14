@@ -6,7 +6,9 @@ import { ColorSwatch } from '../components/bits'
 import { isOpened, needsBorder, clampPct } from '../lib/ui'
 import { SpoolModal } from '../components/SpoolModal'
 import { Modal } from '../components/Modal'
-import type { Spool, PrintLogEntry } from '../../../shared/types'
+import type { Spool, PrintLogEntry, AmsTray } from '../../../shared/types'
+import { syncAmsSpools } from '../../../shared/ams-sync'
+import { spoolFromCatalog } from '../../../shared/filament-match'
 
 function UsageModal({ spool, onClose }: { spool: Spool | null; onClose: () => void }): React.JSX.Element {
   const { addPrintLog } = useData()
@@ -161,41 +163,47 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
   const id = React.useId().replace(/:/g, '')
   const hex = spool.colorHex || '#999999'
   const light = needsBorder(hex)
-  const hub = 17
-  const rf = pct > 0 ? hub + 1.5 + (42 - hub - 1.5) * pct : 0
+  const hub = 12
+  const outer = 44
+  // El hueco gastado se exagera un poco (curva) para que se note desde los primeros gramos.
+  const shown = Math.pow(pct, 1.3)
+  const rf = pct > 0 ? hub + 1.5 + (outer - hub - 1.5) * shown : 0
   const rings: number[] = []
   for (let r = hub + 3; r < rf - 0.5; r += 2.4) rings.push(r)
   const svg = (
     <svg width={size} height={size} viewBox="0 0 100 100" className="block">
       <defs>
         <radialGradient id={`fl${id}`} cx="45%" cy="40%" r="65%">
-          <stop offset="0%" stopColor="#f2f2f0" />
-          <stop offset="70%" stopColor="#e4e4e1" />
-          <stop offset="100%" stopColor="#d3d3cf" />
+          <stop offset="0%" stopColor="#f4f4f2" />
+          <stop offset="75%" stopColor="#e6e6e3" />
+          <stop offset="100%" stopColor="#d6d6d2" />
         </radialGradient>
         <radialGradient id={`fi${id}`} cx="40%" cy="35%" r="70%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.28" />
           <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
           <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
         </radialGradient>
+        <pattern id={`gr${id}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="3" height="3" fill="#d3d3ce" />
+          <line x1="0" y1="0" x2="0" y2="3" stroke="#bfbfb9" strokeWidth="1.3" />
+        </pattern>
       </defs>
-      <circle cx="50" cy="50" r="47.5" fill={`url(#fl${id})`} stroke="#c4c4bf" strokeWidth="1" />
-      <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.8" />
-      {[0, 120, 240].map((a) => (
-        <circle key={a} cx={50 + 31 * Math.cos((a - 90) * Math.PI / 180)} cy={50 + 31 * Math.sin((a - 90) * Math.PI / 180)} r="5" fill="#d6d6d2" stroke="#c9c9c4" strokeWidth="0.6" />
-      ))}
+      <circle cx="50" cy="50" r="48" fill={`url(#fl${id})`} stroke="#c4c4bf" strokeWidth="0.9" />
+      {/* Hueco gastado: canal rayado gris donde ya no hay filamento */}
+      <circle cx="50" cy="50" r={outer} fill={`url(#gr${id})`} stroke="#c9c9c4" strokeWidth="0.6" />
       {rf > 0 && (
         <>
-          <circle cx="50" cy="50" r={rf} fill={hex} stroke={light ? '#c9c1b5' : 'rgba(0,0,0,0.18)'} strokeWidth="0.8" />
+          <circle cx="50" cy="50" r={rf} fill={hex} stroke={light ? '#b8b0a4' : 'rgba(0,0,0,0.25)'} strokeWidth="0.9" />
           {rings.map((r) => (
             <circle key={r} cx="50" cy="50" r={r} fill="none" stroke={light ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.13)'} strokeWidth="0.6" />
           ))}
           <circle cx="50" cy="50" r={rf} fill={`url(#fi${id})`} />
+          <circle cx="50" cy="50" r={rf + 0.9} fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth="1" />
         </>
       )}
       <circle cx="50" cy="50" r={hub} fill="#e2e2df" stroke="#c4c4bf" strokeWidth="0.8" />
       <circle cx="50" cy="50" r={hub - 4} fill="none" stroke="#cfcfca" strokeWidth="0.6" />
-      <circle cx="50" cy="50" r="7" fill="#f4efe6" stroke="#bdbdb8" strokeWidth="0.8" />
+      <circle cx="50" cy="50" r="6.5" fill="#f4efe6" stroke="#bdbdb8" strokeWidth="0.8" />
     </svg>
   )
   if (opened) return svg
@@ -435,7 +443,7 @@ function SpoolRow({ spool, low, units, all, ...a }: { spool: Spool; low: boolean
 type StateFilter = 'all' | 'opened' | 'sealed' | 'low'
 
 export function Inventory(): React.JSX.Element {
-  const { data, updateSpool } = useData()
+  const { data, updateSpool, addSpool, catalog, ams } = useData()
   const { t } = useI18n()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Spool | null>(null)
@@ -463,7 +471,17 @@ export function Inventory(): React.JSX.Element {
     .sort((a, b) => b.g - a.g)
   const openedCount = data.spools.filter(isOpened).length
   const inAms = data.spools.filter((s) => s.amsSlot != null)
-  const amsUnits = inAms.length ? Math.max(...inAms.map((s) => s.amsUnit ?? 0)) + 1 : 1
+  const liveTrays = ams.connected ? ams.trays : []
+  const amsUnits = Math.max(1, ...inAms.map((s) => (s.amsUnit ?? 0) + 1), ...liveTrays.map((tr) => tr.unit + 1))
+  // Ranuras del AMS con un filamento que no está en el inventario (según lo que informa la impresora).
+  const unknownTrays = liveTrays.length && data.settings.amsAutoSync
+    ? syncAmsSpools(data.spools, liveTrays, data.settings.rfidEnabled !== false).unknown
+    : []
+  const addFromTray = (tr: AmsTray): void => {
+    const base = spoolFromCatalog({ type: tr.type, color: tr.colorHex }, catalog)
+    const remaining = tr.remainPercent !== undefined && tr.remainPercent >= 0 ? Math.round((base.netWeightG * tr.remainPercent) / 100) : base.remainingG
+    addSpool({ ...base, remainingG: remaining, amsUnit: tr.unit, amsSlot: tr.slot, rfidUid: tr.rfidUid, notes: 'Añadida desde el AMS' })
+  }
   const lowList = data.spools.filter(isLow)
   const kg = (g: number): string => (g / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' kg'
   const shades = ['#4e1a2a', '#8c4a5c', '#c48a95', '#ddd2c1', '#b8aca2']
@@ -496,9 +514,11 @@ export function Inventory(): React.JSX.Element {
     .sort((a, b) => (a.amsUnit ?? 0) - (b.amsUnit ?? 0) || (a.amsSlot ?? 0) - (b.amsSlot ?? 0))
   const shelf = filtered.filter((s) => s.amsSlot == null)
   const freeSlots: { unit: number; slot: number }[] = []
-  if (typeFilter === '__all__' && stateFilter === 'all' && !q && inAms.length) {
+  if (typeFilter === '__all__' && stateFilter === 'all' && !q && (inAms.length || liveTrays.length)) {
     for (let u = 0; u < amsUnits; u++) for (let sl = 0; sl < 4; sl++) {
-      if (!inAms.some((s) => (s.amsUnit ?? 0) === u && s.amsSlot === sl)) freeSlots.push({ unit: u, slot: sl })
+      if (inAms.some((s) => (s.amsUnit ?? 0) === u && s.amsSlot === sl)) continue
+      if (unknownTrays.some((tr) => tr.unit === u && tr.slot === sl)) continue
+      freeSlots.push({ unit: u, slot: sl })
     }
   }
   const actions = (s: Spool): SpoolActions => ({
@@ -532,7 +552,7 @@ export function Inventory(): React.JSX.Element {
         <div className="card p-4">
           <div className="text-xs text-gray-500">{t('inv.inAms')}</div>
           <div className="text-2xl font-bold mt-0.5">{inAms.length} / {amsUnits * 4}</div>
-          <div className="text-[11px] text-gray-500 mt-1">{t('inv.freeSlots', { n: amsUnits * 4 - inAms.length })}</div>
+          <div className="text-[11px] text-gray-500 mt-1">{t('inv.freeSlots', { n: amsUnits * 4 - inAms.length - unknownTrays.length })}</div>
         </div>
         <button className="card p-4 text-left" onClick={() => setStateFilter(stateFilter === 'low' ? 'all' : 'low')}>
           <div className="text-xs text-gray-500">{t('inv.lowStock')}</div>
@@ -586,11 +606,22 @@ export function Inventory(): React.JSX.Element {
         </div>
       ) : (
         <>
-          {(amsSpools.length > 0 || freeSlots.length > 0) && (
+          {(amsSpools.length > 0 || freeSlots.length > 0 || unknownTrays.length > 0) && (
             <div>
-              {section(t('inv.amsNow'))}
+              {section(t('inv.amsNow') + (liveTrays.length ? ' · ' + t('inv.amsLive') : ''))}
               <div className="grid grid-cols-4 gap-3">
                 {amsSpools.map((s) => <SpoolCard key={s.id} spool={s} low={isLow(s)} ams units={amsUnits} all={data.spools} {...actions(s)} />)}
+                {unknownTrays.map((tr) => (
+                  <div key={`u-${tr.unit}-${tr.slot}`} className="rounded-2xl border-2 border-dashed border-bambu/40 bg-bambu/5 p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[260px]">
+                    <span className="rounded-full bg-bambu text-[#fcfbf7] px-2.5 py-0.5 text-[11px] font-medium">
+                      {t('inv.slot', { n: tr.slot + 1 })}{amsUnits > 1 ? ` · AMS ${tr.unit + 1}` : ''}
+                    </span>
+                    <span className="w-12 h-12 rounded-full border-4 border-[#e2e2df]" style={{ background: tr.colorHex ?? '#999' }} />
+                    <span className="text-sm font-medium">{tr.type ?? '?'} · {tr.colorHex ?? ''}</span>
+                    <span className="text-[11px] text-gray-500 px-2">{t('inv.amsUnknown')}</span>
+                    <button className="btn-primary py-1 px-3 text-xs" onClick={() => addFromTray(tr)}><Plus size={12} /> {t('inv.amsAdd')}</button>
+                  </div>
+                ))}
                 {freeSlots.map((f) => (
                   <div
                     key={`${f.unit}-${f.slot}`}
