@@ -155,8 +155,9 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
       void window.api.syncCatalog(false).then(async () => setCatalog(await window.api.getCatalog())).catch((error) => console.warn('No se pudo sincronizar el catálogo:', error))
       if (!d.settings?.tourDone) setTourOpen(true)
     })()
-    const off = window.api.onAmsState(setAms)
-    return off
+    const offAms = window.api.onAmsState(setAms)
+    const offCatalog = window.api.onCatalogUpdated(reloadCatalog)
+    return () => { offAms(); offCatalog() }
   }, [])
 
   // veri değişince main'e kaydet (ilk yüklemeyi atla)
