@@ -5,7 +5,34 @@ import { TempBadges, SwatchLabel } from '../components/bits'
 import { useToast } from '../components/Toast'
 import { useI18n } from '../i18n'
 import { needsBorder } from '../lib/ui'
-import type { CatalogColor, CatalogMaterial, CatalogSyncStatus } from '../../../shared/types'
+import type { CatalogColor, CatalogMaterial, CatalogProviderStatus, CatalogSyncStatus } from '../../../shared/types'
+
+function colorTitle(col: CatalogColor): string {
+  const parts = [col.name, col.hex]
+  if (col.code) parts.push('Ref. ' + col.code)
+  if (col.diameters?.length) parts.push(col.diameters.map((d) => d + ' mm').join(' / '))
+  const sources = col.sources ?? (col.source ? [col.source] : [])
+  if (sources.length) parts.push(sources.join(' + '))
+  for (const alt of col.altHexes ?? []) parts.push(alt.source + ': ' + alt.hex)
+  return parts.join(' · ')
+}
+
+function ProviderCard({ p }: { p: CatalogProviderStatus }): React.JSX.Element {
+  const { t } = useI18n()
+  const tone = p.state === 'error' ? 'text-red-400' : p.state === 'never' ? 'text-gray-500' : 'text-bambu'
+  return (
+    <div className="rounded-lg border border-ink-700/50 p-3 text-xs space-y-1">
+      <div className="flex items-center justify-between gap-2">
+        <a href={p.homepage} target="_blank" rel="noreferrer" className="font-medium text-sm hover:text-bambu underline underline-offset-2">{p.name}</a>
+        <span className={'chip ' + tone}>{t('cat.state.' + p.state)}</span>
+      </div>
+      <div className="text-gray-400">{t('cat.providerStats', { brands: p.brandCount, materials: p.filamentCount, colors: p.colorCount })}</div>
+      <div className="text-gray-500">{p.syncedAt ? t('cat.lastSync', { date: new Date(p.syncedAt).toLocaleString() }) : t('cat.neverSynced')}</div>
+      {p.error && <div className="text-red-400">{t('cat.error', { msg: p.error })}{p.usingCache ? ' ' + t('cat.usingCache') : ''}</div>}
+      <div className="text-[10px] text-gray-500">{t('cat.license', { license: p.license })} · {p.attribution}</div>
+    </div>
+  )
+}
 
 export function Catalog(): React.JSX.Element {
   const { catalog, addSpool, reloadCatalog } = useData()
@@ -30,8 +57,9 @@ export function Catalog(): React.JSX.Element {
       const status = await window.api.syncCatalog(true)
       setSyncStatus(status)
       reloadCatalog()
-      if (status.state === 'updated' || status.state === 'cached') notify(status.message ?? 'Catálogo actualizado.', '#22c55e')
-      else notify(status.message ?? 'No se pudo actualizar el catálogo.', '#f59e0b')
+      if (status.state === 'updated' || status.state === 'cached') notify(status.message ?? t('cat.done'), '#22c55e')
+      else if (status.state === 'partial') notify(status.message ?? t('cat.partial'), '#f59e0b')
+      else notify(status.message ?? t('cat.failed'), '#ef4444')
     } catch (error) {
       notify(error instanceof Error ? error.message : 'Error al actualizar el catálogo.', '#ef4444')
     } finally { setSyncing(false) }
@@ -72,23 +100,26 @@ export function Catalog(): React.JSX.Element {
 
   return (
     <div className="space-y-5">
-      <div className="card p-4 flex items-center gap-4 flex-wrap">
-        <div className="w-10 h-10 rounded-xl bg-bambu/10 flex items-center justify-center text-bambu"><Database size={20} /></div>
-        <div className="flex-1 min-w-48">
-          <div className="font-medium text-sm"><a href="https://openfilamentdatabase.org" target="_blank" rel="noreferrer" className="hover:text-bambu underline underline-offset-2">Open Filament Database</a></div>
-          <div className="text-[11px] text-gray-500 mt-1">{t('cat.attribution')}</div>
-          <div className="text-xs text-gray-500 mt-1">
-            {syncStatus ? t('cat.stats', { brands: syncStatus.brandCount, materials: syncStatus.materialCount, colors: syncStatus.colorCount }) : t('cat.source')}
-            {syncStatus?.syncedAt ? ' · ' + t('cat.updated', { date: new Date(syncStatus.syncedAt).toLocaleString() }) : ''}
+      <div className="card p-4 space-y-3">
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="w-10 h-10 rounded-xl bg-bambu/10 flex items-center justify-center text-bambu"><Database size={20} /></div>
+          <div className="flex-1 min-w-48">
+            <div className="font-medium text-sm">{t('cat.unified')}</div>
+            <div className="text-xs text-gray-500 mt-1">
+              {syncStatus ? t('cat.stats', { brands: syncStatus.brandCount, materials: syncStatus.materialCount, colors: syncStatus.colorCount }) : t('cat.source')}
+              {syncStatus?.syncedAt ? ' · ' + t('cat.updated', { date: new Date(syncStatus.syncedAt).toLocaleString() }) : ''}
+              {syncStatus?.duplicateColors ? ' · ' + t('cat.duplicates', { n: syncStatus.duplicateColors }) : ''}
+            </div>
           </div>
-          {syncStatus?.message && <div className={'text-xs mt-1 ' + (syncStatus.state === 'offline' || syncStatus.state === 'empty' ? 'text-amber-400' : 'text-bambu')}>{syncStatus.message}</div>}
+          <button className="btn-primary" onClick={syncCatalog} disabled={syncing}>
+            <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
+            {syncing ? t('cat.syncing') : t('cat.sync')}
+          </button>
         </div>
-        <button className="btn-primary" onClick={syncCatalog} disabled={syncing}>
-          <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? t('cat.syncing') : t('cat.sync')}
-        </button>
+        <div className="grid gap-2 md:grid-cols-2">
+          {(syncStatus?.providers ?? []).map((p) => <ProviderCard key={p.id} p={p} />)}
+        </div>
       </div>
-
 
       <p className="text-xs text-gray-500">{t('cat.clickHint')}</p>
 
@@ -120,7 +151,7 @@ export function Catalog(): React.JSX.Element {
                       return (
                         <button
                           key={col.name + col.hex}
-                          title={col.source ? col.name + " · " + col.source : col.name}
+                          title={colorTitle(col)}
                           onClick={() => quickAdd(brand.brand, m, col)}
                           className={`group relative rounded-lg transition-transform hover:scale-110 hover:z-20 ${
                             isAdded ? 'animate-pop' : ''

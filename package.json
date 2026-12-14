@@ -1,10 +1,10 @@
 {
   "name": "bambulab-filament-control",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "description": "Gestión de inventario y seguimiento del consumo de filamento para impresoras Bambu Lab y AMS",
   "main": "./out/main/index.js",
   "author": "Nuum Lab",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "repository": {
     "type": "git",
     "url": "https://github.com/liderlyjr/Control-Filamento-Bambu-studio.git"
@@ -17,6 +17,7 @@
     "package": "electron-vite build && electron-builder",
     "icons": "node scripts/gen-icons.mjs",
     "shots": "electron-vite build && cross-env SHOTS=1 electron .",
+    "check:catalog": "node scripts/check-catalog.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
