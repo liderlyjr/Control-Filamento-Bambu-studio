@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History } from 'lucide-react'
+import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History, MoreHorizontal, LayoutGrid, List } from 'lucide-react'
 import { useData } from '../state'
 import { useI18n } from '../i18n'
-import { ColorSwatch, RemainingBar, TempBadges } from '../components/bits'
+import { ColorSwatch } from '../components/bits'
 import { isOpened, needsBorder, clampPct } from '../lib/ui'
 import { SpoolModal } from '../components/SpoolModal'
 import { Modal } from '../components/Modal'
@@ -154,159 +154,161 @@ function SpoolHistoryModal({
   )
 }
 
-function SpoolCard({
-  spool,
-  onEdit,
-  onUse,
-  onOpen,
-  onHistory
-}: {
-  spool: Spool
-  onEdit: () => void
-  onUse: () => void
-  onOpen: () => void
-  onHistory: () => void
-}): React.JSX.Element {
-  const { deleteSpool, updateSpool } = useData()
-  const { t } = useI18n()
+/** Carrete visto de frente: el anillo exterior muestra lo que queda. */
+function SpoolRing({ spool, size = 58, low = false }: { spool: Spool; size?: number; low?: boolean }): React.JSX.Element {
   const opened = isOpened(spool)
-  const stop = (e: React.MouseEvent): void => e.stopPropagation()
-
+  const pct = clampPct(spool.remainingG, spool.netWeightG)
+  const ring = !opened ? '#b9a07c' : low ? '#b3261e' : '#4a1220'
+  const core = Math.round(size * 0.69)
   return (
     <div
-      className={`card relative overflow-hidden p-4 flex flex-col gap-3 ${
-        opened ? '' : 'ring-1 ring-accent-blue/15 cursor-pointer'
-      }`}
-      onClick={opened ? undefined : onOpen}
-      title={opened ? undefined : t('inv.clickToOpen')}
+      className="rounded-full grid place-items-center shrink-0"
+      style={{ width: size, height: size, background: `conic-gradient(${ring} ${pct}%, #ead9bb 0)` }}
+      title={`${Math.round(pct)}%`}
     >
-      {/* Vakumlu poşet kaplaması */}
-      {!opened && (
-        <>
-          <div className="vacuum-bag absolute inset-0 pointer-events-none z-10" />
-          <div className="vacuum-seam vacuum-seam-top z-10" />
-          <div className="vacuum-seam vacuum-seam-bottom z-10" />
-        </>
-      )}
-
-      <div className="flex items-start gap-3 relative z-0">
-        <div
-          className={`relative shrink-0 rounded-xl ${opened ? '' : 'sealed-wrap'}`}
-          style={{
-            width: 46,
-            height: 46,
-            background: spool.colorHex,
-            border: needsBorder(spool.colorHex) ? '1px solid #3a4347' : '1px solid rgba(0,0,0,0.25)',
-            boxShadow: spool.amsSlot != null ? '0 0 0 2px #00ae42' : undefined
-          }}
-        >
-          {!opened && (
-            <span className="absolute -bottom-1.5 -right-1.5 bg-ink-850 rounded-md p-0.5 border border-ink-600 shadow">
-              <Package size={12} className="text-accent-blue" />
-            </span>
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="font-semibold text-sm truncate">
-            {spool.brand} {spool.material}
-          </div>
-          <div className="text-xs text-gray-500 truncate">{spool.colorName}</div>
-          <div className="flex gap-1.5 mt-1 flex-wrap">
-            <span className="chip py-0.5">{spool.type}</span>
-            {opened ? (
-              <span className="chip py-0.5 text-accent-amber">
-                <PackageOpen size={12} /> {t('inv.opened')}
-              </span>
-            ) : (
-              <span className="chip py-0.5 text-accent-blue">
-                <Package size={12} /> {t('inv.sealed')}
-              </span>
-            )}
-            {spool.amsSlot != null && <span className="chip py-0.5 text-bambu">AMS {spool.amsSlot + 1}</span>}
-          </div>
-        </div>
-      </div>
-
-      {opened ? (
-        <RemainingBar remaining={spool.remainingG} net={spool.netWeightG} />
-      ) : (
-        <div className="relative z-0">
-          <div className="flex items-baseline justify-between mb-1">
-            <span className="text-sm font-semibold text-gray-100 flex items-center gap-1.5">
-              <Lock size={12} className="text-accent-blue" /> {t('inv.sealedFull')}
-            </span>
-            <span className="text-xs text-gray-500">
-              {Math.round(spool.remainingG)} g
-              {spool.remainingG >= spool.netWeightG - 0.5 ? ` · ${t('inv.full')}` : ''}
-            </span>
-          </div>
-          <div className="h-2.5 w-full rounded-full bg-ink-900 overflow-hidden">
-            <div
-              className="h-full rounded-full sealed-wrap"
-              style={{
-                width: `${clampPct(spool.remainingG, spool.netWeightG)}%`,
-                background: 'rgba(61,169,252,0.4)'
-              }}
-            />
-          </div>
-        </div>
-      )}
-
-      {spool.temp && (
-        <div className="relative z-0">
-          <TempBadges temp={spool.temp} />
-        </div>
-      )}
-
-      {spool.notes && <div className="text-xs text-gray-500 italic relative z-0">{spool.notes}</div>}
-
-      <div className="flex gap-2 pt-1 relative z-20">
-        {opened ? (
-          <>
-            <button className="btn-ghost flex-1 py-1.5" onClick={(e) => { stop(e); onUse() }}>
-              <Minus size={14} /> {t('inv.use')}
-            </button>
-            <button
-              className="btn-ghost py-1.5 px-3"
-              title={t('inv.reseal')}
-              onClick={(e) => {
-                stop(e)
-                updateSpool(spool.id, { opened: false })
-              }}
-            >
-              <Lock size={14} />
-            </button>
-          </>
-        ) : (
-          <button
-            className="btn-primary flex-1 py-1.5"
-            onClick={(e) => {
-              stop(e)
-              onOpen()
-            }}
-          >
-            <PackageOpen size={14} /> {t('inv.open')}
-          </button>
-        )}
-        <button className="btn-ghost py-1.5 px-3" title="Ver consumo por pieza" onClick={(e) => { stop(e); onHistory() }}>
-          <History size={14} />
-        </button>
-        <button className="btn-ghost py-1.5 px-3" onClick={(e) => { stop(e); onEdit() }}>
-          <Pencil size={14} />
-        </button>
-        <button
-          className="btn-danger py-1.5 px-3"
-          onClick={(e) => {
-            stop(e)
-            if (confirm(t('inv.confirmDelete', { name: `${spool.brand} ${spool.colorName}` }))) deleteSpool(spool.id)
-          }}
-        >
-          <Trash2 size={14} />
-        </button>
+      <div
+        className="rounded-full grid place-items-center"
+        style={{
+          width: core,
+          height: core,
+          background: spool.colorHex,
+          border: '3px solid #fbf6ec',
+          boxShadow: needsBorder(spool.colorHex) ? 'inset 0 0 0 1px #c0a47b' : undefined
+        }}
+      >
+        <div className="rounded-full bg-[#fbf6ec]" style={{ width: size * 0.2, height: size * 0.2 }} />
       </div>
     </div>
   )
 }
+
+function tempLine(spool: Spool): string {
+  if (!spool.temp) return ''
+  return `${spool.temp.nozzleMin}–${spool.temp.nozzleMax} °C · cama ${spool.temp.bedMin}–${spool.temp.bedMax} °C`
+}
+
+interface SpoolActions {
+  onEdit: () => void
+  onUse: () => void
+  onOpen: () => void
+  onHistory: () => void
+}
+
+/** Menú "⋯" con las acciones secundarias de una bobina. */
+function SpoolMenu({ spool, onEdit, onHistory }: { spool: Spool; onEdit: () => void; onHistory: () => void }): React.JSX.Element {
+  const { deleteSpool, updateSpool } = useData()
+  const { t } = useI18n()
+  const [open, setOpen] = useState(false)
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent): void => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+  const item = 'w-full flex items-center gap-2 px-3 py-2 text-sm text-left rounded-lg hover:bg-ink-700/60'
+  return (
+    <div ref={ref} className="relative" onClick={(e) => e.stopPropagation()}>
+      <button className="p-1.5 rounded-lg text-gray-500 hover:bg-ink-700/60 hover:text-gray-200" title={t('inv.more')} onClick={() => setOpen((v) => !v)}>
+        <MoreHorizontal size={16} />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-8 z-30 w-52 card p-1.5 shadow-xl bg-ink-800">
+          <button className={item} onClick={() => { setOpen(false); onHistory() }}><History size={14} /> {t('inv.history')}</button>
+          <button className={item} onClick={() => { setOpen(false); onEdit() }}><Pencil size={14} /> {t('inv.edit')}</button>
+          {isOpened(spool) && (
+            <button className={item} onClick={() => { setOpen(false); updateSpool(spool.id, { opened: false }) }}><Lock size={14} /> {t('inv.reseal')}</button>
+          )}
+          <button
+            className={item + ' text-accent-red'}
+            onClick={() => {
+              setOpen(false)
+              if (confirm(t('inv.confirmDelete', { name: `${spool.brand} ${spool.colorName}` }))) deleteSpool(spool.id)
+            }}
+          >
+            <Trash2 size={14} /> {t('inv.delete')}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function SpoolCard({ spool, low, ams, ...a }: { spool: Spool; low: boolean; ams?: boolean } & SpoolActions): React.JSX.Element {
+  const { t } = useI18n()
+  const opened = isOpened(spool)
+  const pct = clampPct(spool.remainingG, spool.netWeightG)
+  const stop = (e: React.MouseEvent): void => e.stopPropagation()
+  return (
+    <div
+      className={`card relative p-4 flex gap-3.5 items-center ${opened ? '' : 'sealed-card cursor-pointer'}`}
+      onClick={opened ? undefined : a.onOpen}
+      title={opened ? undefined : t('inv.clickToOpen')}
+    >
+      <SpoolRing spool={spool} low={low} />
+      <div className="flex-1 min-w-0 pr-5">
+        {ams && spool.amsSlot != null && (
+          <div className="text-[11px] text-gray-500 flex items-center gap-1.5">
+            {t('inv.slot', { n: spool.amsSlot + 1 })}{(spool.amsUnit ?? 0) > 0 ? ` · AMS ${(spool.amsUnit ?? 0) + 1}` : ''}
+            {low && <span className="rounded-md px-1.5 py-px bg-[#f6d4d0] text-[#b3261e]">{t('inv.lowStock')}</span>}
+          </div>
+        )}
+        <div className="font-semibold text-sm truncate">{spool.brand} {spool.material}</div>
+        <div className="text-xs text-gray-500 truncate">
+          {spool.colorName}{opened ? '' : ' · ' + t('inv.sealed').toLowerCase()}
+        </div>
+        <div className="flex items-baseline gap-1.5 mt-0.5">
+          <span className="text-xl font-bold tabular-nums">{Math.round(spool.remainingG)} g</span>
+          <span className="text-[11px] text-gray-500">· {opened ? `${Math.round(pct)}%` : t('inv.full')}</span>
+          {!ams && low && <span className="text-[10px] rounded-md px-1.5 py-px bg-[#f6d4d0] text-[#b3261e]">{t('inv.lowStock')}</span>}
+        </div>
+        {spool.temp && <div className="text-[11px] text-gray-500 truncate">{tempLine(spool)}</div>}
+        {spool.notes && <div className="text-[11px] text-gray-500 italic truncate">{spool.notes}</div>}
+        <div className="flex gap-1.5 mt-2">
+          {opened ? (
+            <button className="btn-ghost py-1 px-2.5 text-xs" onClick={(e) => { stop(e); a.onUse() }}><Minus size={12} /> {t('inv.use')}</button>
+          ) : (
+            <button className="btn-primary py-1 px-2.5 text-xs" onClick={(e) => { stop(e); a.onOpen() }}><PackageOpen size={12} /> {t('inv.open')}</button>
+          )}
+        </div>
+      </div>
+      <div className="absolute right-2.5 top-2.5"><SpoolMenu spool={spool} onEdit={a.onEdit} onHistory={a.onHistory} /></div>
+    </div>
+  )
+}
+
+function SpoolRow({ spool, low, ...a }: { spool: Spool; low: boolean } & SpoolActions): React.JSX.Element {
+  const { t } = useI18n()
+  const opened = isOpened(spool)
+  const pct = clampPct(spool.remainingG, spool.netWeightG)
+  return (
+    <div className={`flex items-center gap-3 px-4 py-2.5 ${opened ? '' : 'sealed-card'}`}>
+      <SpoolRing spool={spool} size={34} low={low} />
+      <div className="w-56 min-w-0">
+        <div className="text-sm font-medium truncate">{spool.brand} {spool.material}</div>
+        <div className="text-xs text-gray-500 truncate">{spool.colorName}</div>
+      </div>
+      <span className="chip py-0.5 w-16 justify-center">{spool.type}</span>
+      <span className="text-xs text-gray-500 w-28">{opened ? t('inv.opened') : t('inv.sealed')}{spool.amsSlot != null ? ` · ${t('inv.slot', { n: spool.amsSlot + 1 })}` : ''}</span>
+      <div className="flex-1">
+        <div className="h-1.5 rounded-full bg-ink-700 overflow-hidden">
+          <div className="h-full rounded-full" style={{ width: `${pct}%`, background: !opened ? '#b9a07c' : low ? '#b3261e' : '#4a1220' }} />
+        </div>
+      </div>
+      <span className={`w-20 text-right text-sm font-semibold tabular-nums ${low ? 'text-[#b3261e]' : ''}`}>{Math.round(spool.remainingG)} g</span>
+      <div className="w-24 flex justify-end gap-1">
+        {opened ? (
+          <button className="btn-ghost py-1 px-2 text-xs" onClick={a.onUse}><Minus size={12} /> {t('inv.use')}</button>
+        ) : (
+          <button className="btn-primary py-1 px-2 text-xs" onClick={a.onOpen}>{t('inv.open')}</button>
+        )}
+      </div>
+      <SpoolMenu spool={spool} onEdit={a.onEdit} onHistory={a.onHistory} />
+    </div>
+  )
+}
+
+type StateFilter = 'all' | 'opened' | 'sealed' | 'low'
 
 export function Inventory(): React.JSX.Element {
   const { data, updateSpool } = useData()
@@ -318,13 +320,35 @@ export function Inventory(): React.JSX.Element {
   const [openConfirm, setOpenConfirm] = useState<Spool | null>(null)
   const [q, setQ] = useState('')
   const [typeFilter, setTypeFilter] = useState('__all__')
+  const [stateFilter, setStateFilter] = useState<StateFilter>('all')
+  const [view, setView] = useState<'cards' | 'list'>('cards')
   const [sort, setSort] = useState<'remaining-asc' | 'remaining-desc' | 'name' | 'recent'>('remaining-asc')
 
-  const types = useMemo(() => Array.from(new Set(data.spools.map((s) => s.type))), [data.spools])
+  const threshold = data.settings.lowStockThreshold ?? 100
+  const isLow = (s: Spool): boolean => isOpened(s) && s.remainingG <= threshold
+  const types = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const s of data.spools) m.set(s.type, (m.get(s.type) ?? 0) + 1)
+    return [...m.entries()].sort((a, b) => b[1] - a[1])
+  }, [data.spools])
+
+  // Resumen
+  const totalG = data.spools.reduce((n, s) => n + s.remainingG, 0)
+  const byType = types.map(([ty]) => ({ ty, g: data.spools.filter((s) => s.type === ty).reduce((n, s) => n + s.remainingG, 0) }))
+    .sort((a, b) => b.g - a.g)
+  const openedCount = data.spools.filter(isOpened).length
+  const inAms = data.spools.filter((s) => s.amsSlot != null)
+  const amsUnits = inAms.length ? Math.max(...inAms.map((s) => s.amsUnit ?? 0)) + 1 : 1
+  const lowList = data.spools.filter(isLow)
+  const kg = (g: number): string => (g / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' kg'
+  const shades = ['#4a1220', '#9a5a68', '#c9a7ad', '#d6bf98', '#b39a80']
 
   const filtered = data.spools
     .filter((s) => {
       if (typeFilter !== '__all__' && s.type !== typeFilter) return false
+      if (stateFilter === 'opened' && !isOpened(s)) return false
+      if (stateFilter === 'sealed' && isOpened(s)) return false
+      if (stateFilter === 'low' && !isLow(s)) return false
       if (!q) return true
       const hay = `${s.brand} ${s.material} ${s.colorName} ${s.type}`.toLowerCase()
       return hay.includes(q.toLowerCase())
@@ -343,41 +367,84 @@ export function Inventory(): React.JSX.Element {
           return 0
       }
     })
+  const amsSpools = filtered.filter((s) => s.amsSlot != null)
+    .sort((a, b) => (a.amsUnit ?? 0) - (b.amsUnit ?? 0) || (a.amsSlot ?? 0) - (b.amsSlot ?? 0))
+  const shelf = filtered.filter((s) => s.amsSlot == null)
+  const freeSlots: { unit: number; slot: number }[] = []
+  if (typeFilter === '__all__' && stateFilter === 'all' && !q && inAms.length) {
+    for (let u = 0; u < amsUnits; u++) for (let sl = 0; sl < 4; sl++) {
+      if (!inAms.some((s) => (s.amsUnit ?? 0) === u && s.amsSlot === sl)) freeSlots.push({ unit: u, slot: sl })
+    }
+  }
+  const actions = (s: Spool): SpoolActions => ({
+    onEdit: () => { setEditing(s); setModalOpen(true) },
+    onUse: () => setUsingSpool(s),
+    onOpen: () => setOpenConfirm(s),
+    onHistory: () => setHistorySpool(s)
+  })
+  const chip = (on: boolean): string =>
+    `whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? 'bg-bambu border-bambu text-[#efddbf]' : 'border-ink-600 text-gray-400 hover:text-gray-200'}`
+  const section = (label: string): React.JSX.Element => (
+    <div className="text-[11px] uppercase tracking-[0.08em] text-gray-500 mb-2">{label}</div>
+  )
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
-          <input
-            className="input pl-9"
-            placeholder={t('inv.search')}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+      <div className="grid gap-3" style={{ gridTemplateColumns: '1.4fr 1fr 1fr 1fr' }}>
+        <div className="card p-4">
+          <div className="text-xs text-gray-500">{t('inv.available')}</div>
+          <div className="text-2xl font-bold mt-0.5">{kg(totalG)}</div>
+          <div className="h-1.5 rounded-full bg-ink-700 overflow-hidden flex mt-2">
+            {byType.map((b, i) => <i key={b.ty} style={{ width: `${totalG ? (b.g / totalG) * 100 : 0}%`, background: shades[i % shades.length] }} />)}
+          </div>
+          <div className="text-[11px] text-gray-500 mt-1.5 truncate">{byType.map((b) => `${b.ty} ${kg(b.g)}`).join(' · ') || '—'}</div>
         </div>
-        <select className="input w-auto" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-          <option value="__all__">{t('common.all')}</option>
-          {types.map((ty) => (
-            <option key={ty} value={ty}>
-              {ty}
-            </option>
-          ))}
-        </select>
-        <select className="input w-auto" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+        <div className="card p-4">
+          <div className="text-xs text-gray-500">{t('inv.spools')}</div>
+          <div className="text-2xl font-bold mt-0.5">{data.spools.length}</div>
+          <div className="text-[11px] text-gray-500 mt-1">{t('inv.openedSealed', { o: openedCount, s: data.spools.length - openedCount })}</div>
+        </div>
+        <div className="card p-4">
+          <div className="text-xs text-gray-500">{t('inv.inAms')}</div>
+          <div className="text-2xl font-bold mt-0.5">{inAms.length} / {amsUnits * 4}</div>
+          <div className="text-[11px] text-gray-500 mt-1">{t('inv.freeSlots', { n: amsUnits * 4 - inAms.length })}</div>
+        </div>
+        <button className="card p-4 text-left" onClick={() => setStateFilter(stateFilter === 'low' ? 'all' : 'low')}>
+          <div className="text-xs text-gray-500">{t('inv.lowStock')}</div>
+          <div className={`text-2xl font-bold mt-0.5 ${lowList.length ? 'text-[#b3261e]' : ''}`}>{lowList.length}</div>
+          <div className="text-[11px] text-gray-500 mt-1 truncate">
+            {lowList.length ? lowList.map((s) => `${s.colorName} · ${Math.round(s.remainingG)} g`).join(' · ') : t('inv.noLow', { n: threshold })}
+          </div>
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2 flex-wrap">
+        <div className="relative w-60">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
+          <input className="input pl-9 py-1.5" placeholder={t('inv.search')} value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <button className={chip(typeFilter === '__all__')} onClick={() => setTypeFilter('__all__')}>{t('common.all')} <span className="opacity-60">{data.spools.length}</span></button>
+        {types.map(([ty, n]) => (
+          <button key={ty} className={chip(typeFilter === ty)} onClick={() => setTypeFilter(typeFilter === ty ? '__all__' : ty)}>{ty} <span className="opacity-60">{n}</span></button>
+        ))}
+        <span className="w-px h-5 bg-ink-600 mx-1" />
+        {(['opened', 'sealed', 'low'] as StateFilter[]).map((f) => (
+          <button key={f} className={chip(stateFilter === f)} onClick={() => setStateFilter(stateFilter === f ? 'all' : f)}>
+            {f === 'opened' ? t('inv.openedPl') : f === 'sealed' ? t('inv.sealedPl') : t('inv.lowStock')}
+          </button>
+        ))}
+        <div className="flex-1" />
+        <select className="input w-auto py-1.5 text-xs" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
           <option value="remaining-asc">{t('inv.sortRemainingAsc')}</option>
           <option value="remaining-desc">{t('inv.sortRemainingDesc')}</option>
           <option value="name">{t('inv.sortName')}</option>
           <option value="recent">{t('inv.sortRecent')}</option>
         </select>
-        <div className="flex-1" />
-        <button
-          className="btn-primary"
-          onClick={() => {
-            setEditing(null)
-            setModalOpen(true)
-          }}
-        >
+        <div className="flex rounded-xl border border-ink-600 overflow-hidden">
+          <button className={`px-2.5 py-1.5 ${view === 'cards' ? 'bg-bambu text-[#efddbf]' : 'text-gray-500'}`} title={t('inv.viewCards')} onClick={() => setView('cards')}><LayoutGrid size={15} /></button>
+          <button className={`px-2.5 py-1.5 ${view === 'list' ? 'bg-bambu text-[#efddbf]' : 'text-gray-500'}`} title={t('inv.viewList')} onClick={() => setView('list')}><List size={15} /></button>
+        </div>
+        <button className="btn-primary py-1.5" onClick={() => { setEditing(null); setModalOpen(true) }}>
           <Plus size={16} /> {t('inv.addSpool')}
         </button>
       </div>
@@ -385,25 +452,37 @@ export function Inventory(): React.JSX.Element {
       {filtered.length === 0 ? (
         <div className="card p-12 flex flex-col items-center text-center text-gray-500">
           <PackageOpen size={40} className="mb-3 text-gray-700" />
-          <p className="mb-1">{t('inv.emptyTitle')}</p>
-          <p className="text-xs">{t('inv.emptyHint')}</p>
+          <p className="mb-1">{data.spools.length ? t('inv.noMatch') : t('inv.emptyTitle')}</p>
+          <p className="text-xs">{data.spools.length ? '' : t('inv.emptyHint')}</p>
+        </div>
+      ) : view === 'list' ? (
+        <div className="card divide-y divide-ink-700/60 overflow-visible">
+          {filtered.map((s) => <SpoolRow key={s.id} spool={s} low={isLow(s)} {...actions(s)} />)}
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-4">
-          {filtered.map((s) => (
-            <SpoolCard
-              key={s.id}
-              spool={s}
-              onEdit={() => {
-                setEditing(s)
-                setModalOpen(true)
-              }}
-              onUse={() => setUsingSpool(s)}
-              onOpen={() => setOpenConfirm(s)}
-              onHistory={() => setHistorySpool(s)}
-            />
-          ))}
-        </div>
+        <>
+          {(amsSpools.length > 0 || freeSlots.length > 0) && (
+            <div>
+              {section(t('inv.amsNow'))}
+              <div className="grid grid-cols-4 gap-3">
+                {amsSpools.map((s) => <SpoolCard key={s.id} spool={s} low={isLow(s)} ams {...actions(s)} />)}
+                {freeSlots.map((f) => (
+                  <div key={`${f.unit}-${f.slot}`} className="rounded-2xl border border-dashed border-ink-600 p-4 flex items-center text-xs text-gray-500">
+                    {t('inv.freeSlot', { n: f.slot + 1 })}{amsUnits > 1 ? ` · AMS ${f.unit + 1}` : ''}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {shelf.length > 0 && (
+            <div>
+              {section(t('inv.shelf', { n: shelf.length }))}
+              <div className="grid grid-cols-4 gap-3">
+                {shelf.map((s) => <SpoolCard key={s.id} spool={s} low={isLow(s)} {...actions(s)} />)}
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       <SpoolModal open={modalOpen} onClose={() => setModalOpen(false)} editing={editing} />

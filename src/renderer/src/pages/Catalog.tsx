@@ -160,13 +160,13 @@ export function Catalog(): React.JSX.Element {
                             width: 32,
                             height: 32,
                             background: col.hex,
-                            border: needsBorder(col.hex) ? '1px solid #3a4347' : '1px solid rgba(0,0,0,0.25)'
+                            border: needsBorder(col.hex) ? '1px solid #c0a47b' : '1px solid rgba(0,0,0,0.25)'
                           }}
                         >
                           <SwatchLabel name={col.name} hex={col.hex} />
                           {isAdded ? (
                             <span className="absolute inset-0 flex items-center justify-center bg-black/50 rounded-lg">
-                              <Check size={16} className="text-bambu-light" />
+                              <Check size={16} className="text-white" />
                             </span>
                           ) : (
                             <span className="absolute inset-0 hidden group-hover:flex items-center justify-center bg-black/30 rounded-lg">

@@ -196,7 +196,7 @@ export function Settings(): React.JSX.Element {
                 key={m}
                 onClick={() => setMode(m)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-                  mode === m ? 'bg-bambu text-black' : 'text-gray-400 hover:text-gray-200'
+                  mode === m ? 'bg-bambu text-[#efddbf]' : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
                 {m === 'lan' ? t('set.modeLan') : t('set.modeCloud')}
@@ -435,7 +435,7 @@ export function Settings(): React.JSX.Element {
                     key={r}
                     onClick={() => setCRegion(r)}
                     className={`px-3 py-1 rounded-lg text-xs ${
-                      cRegion === r ? 'bg-bambu text-black' : 'text-gray-400 hover:text-gray-200'
+                      cRegion === r ? 'bg-bambu text-[#efddbf]' : 'text-gray-400 hover:text-gray-200'
                     }`}
                   >
                     {r === 'global' ? t('set.regionGlobal') : t('set.regionChina')}
@@ -543,7 +543,7 @@ export function Settings(): React.JSX.Element {
                 key={l}
                 onClick={() => setLang(l)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                  lang === l ? 'bg-bambu text-black' : 'text-gray-400 hover:text-gray-200'
+                  lang === l ? 'bg-bambu text-[#efddbf]' : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
                 {l === 'en' ? 'English' : 'Español'}

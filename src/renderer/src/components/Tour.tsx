@@ -97,14 +97,14 @@ export function Tour({
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
             borderRadius: 12,
-            border: '2px solid #00ae42',
-            boxShadow: '0 0 0 9999px rgba(8,10,11,0.78)',
+            border: '2px solid #4a1220',
+            boxShadow: '0 0 0 9999px rgba(31,20,16,0.55)',
             transition: 'all 0.2s ease',
             zIndex: 1005
           }}
         />
       ) : (
-        <div className="fixed inset-0" style={{ background: 'rgba(8,10,11,0.82)', zIndex: 1005 }} />
+        <div className="fixed inset-0" style={{ background: 'rgba(31,20,16,0.6)', zIndex: 1005 }} />
       )}
       {/* transparent catcher so the app isn't clickable during the tour */}
       <div className="fixed inset-0" style={{ zIndex: 1001 }} onClick={() => {}} />

@@ -209,7 +209,7 @@ function createWindow(): void {
     minWidth: 1000,
     minHeight: 680,
     show: false,
-    backgroundColor: '#0d0f10',
+    backgroundColor: '#efddbf',
     autoHideMenuBar: true,
     title: 'Nuum Lab · Control de Filamento',
     // In dev, point the taskbar/window icon at the generated PNG (packaged builds use the embedded exe icon)

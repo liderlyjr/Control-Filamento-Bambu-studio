@@ -218,8 +218,8 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
                   width: 30,
                   height: 30,
                   background: col.hex,
-                  border: needsBorder(col.hex) ? '1px solid #3a4347' : '1px solid rgba(0,0,0,0.25)',
-                  outline: colorName === col.name && colorHex === col.hex ? '2px solid #00ae42' : 'none',
+                  border: needsBorder(col.hex) ? '1px solid #c0a47b' : '1px solid rgba(0,0,0,0.25)',
+                  outline: colorName === col.name && colorHex === col.hex ? '2px solid #4a1220' : 'none',
                   outlineOffset: 2
                 }}
               />

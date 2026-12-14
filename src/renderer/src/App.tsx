@@ -60,7 +60,7 @@ export default function App(): React.JSX.Element {
                 onClick={() => setPage(n.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                   active
-                    ? 'bg-bambu/15 text-bambu-light font-medium'
+                    ? 'bg-bambu text-[#efddbf] font-medium'
                     : 'text-gray-400 hover:bg-ink-700/50 hover:text-gray-200'
                 }`}
               >
