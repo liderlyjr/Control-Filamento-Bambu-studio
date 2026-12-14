@@ -41,7 +41,7 @@ export default function App(): React.JSX.Element {
       {/* Sidebar */}
       <aside className="w-60 shrink-0 bg-ink-850/80 border-r border-ink-700/60 flex flex-col">
         <div className="px-5 py-5 flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-bambu flex items-center justify-center font-bold text-black">B</div>
+          <div className="w-9 h-9 rounded-xl bg-bambu/15 border border-bambu/30 flex items-center justify-center font-black tracking-tighter text-bambu text-lg">N</div>
           <div>
             <div className="font-semibold text-sm leading-tight">{t('app.title')}</div>
             <div className="text-[11px] text-gray-500 leading-tight">{t('app.subtitle')}</div>
