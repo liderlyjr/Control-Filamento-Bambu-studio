@@ -538,7 +538,7 @@ export function Settings(): React.JSX.Element {
             <Languages size={14} /> {t('set.language')}
           </label>
           <div className="flex gap-1 bg-ink-800 rounded-xl p-1">
-            {(['es', 'en', 'tr'] as Lang[]).map((l) => (
+            {(['es', 'en'] as Lang[]).map((l) => (
               <button
                 key={l}
                 onClick={() => setLang(l)}
@@ -546,7 +546,7 @@ export function Settings(): React.JSX.Element {
                   lang === l ? 'bg-bambu text-black' : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
-                {l === 'tr' ? 'Türkçe' : l === 'en' ? 'English' : 'Español'}
+                {l === 'en' ? 'English' : 'Español'}
               </button>
             ))}
           </div>
