@@ -102,7 +102,7 @@ function importStartupCloudTasks(data: AppData, tasks: CloudTask[]): AppData {
   const now = new Date().toISOString()
   for (const task of tasks) {
     if (imported.has(task.id)) continue
-    const filaments = task.filaments?.length ? task.filaments : [{ grams: task.grams }]
+    const filaments: CloudTask['filaments'] = task.filaments?.length ? task.filaments : [{ grams: task.grams }]
     const deductions: { spoolId: string; grams: number }[] = []
     const details: string[] = []
     let totalGrams = 0
