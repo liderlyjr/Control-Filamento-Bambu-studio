@@ -120,34 +120,42 @@ function normalizeDataset(payload: unknown): CatalogBrand[] {
     root && Array.isArray(root.brands) && Array.isArray(root.materials) &&
     Array.isArray(root.filaments) && Array.isArray(root.variants)
   )
-  const candidates = hasFlatTables
-    ? list(root!.brands).map((brandValue) => {
-        const brand = record(brandValue)
-        if (!brand) return brandValue
-        const brandId = brand.id
-        const materials = list(root!.materials).filter((value) => {
-          const material = record(value)
-          return material && (material.brand_id === brandId || material.brandId === brandId)
-        }).map((materialValue) => {
-          const material = record(materialValue)
-          if (!material) return materialValue
-          const filaments = list(root!.filaments).filter((value) => {
-            const filament = record(value)
-            return filament && (filament.material_id === material.id || filament.materialId === material.id)
-          }).map((filamentValue) => {
-            const filament = record(filamentValue)
-            if (!filament) return filamentValue
-            const variants = list(root!.variants).filter((value) => {
-              const variant = record(value)
-              return variant && (variant.filament_id === filament.id || variant.filamentId === filament.id)
-            })
-            return { ...filament, variants }
-          })
-          return { ...material, filaments }
+  const joinTables = (brand: Record<string, any>, materialsTable: any[], filamentsTable: any[], variantsTable: any[]): Record<string, any> => {
+    const materials = materialsTable.filter((value) => {
+      const material = record(value)
+      return material && (material.brand_id === brand.id || material.brandId === brand.id)
+    }).map((materialValue) => {
+      const material = record(materialValue)
+      if (!material) return materialValue
+      const filaments = filamentsTable.filter((value) => {
+        const filament = record(value)
+        return filament && (filament.material_id === material.id || filament.materialId === material.id)
+      }).map((filamentValue) => {
+        const filament = record(filamentValue)
+        if (!filament) return filamentValue
+        const variants = variantsTable.filter((value) => {
+          const variant = record(value)
+          return variant && (variant.filament_id === filament.id || variant.filamentId === filament.id)
         })
-        return { ...brand, materials }
+        return { ...filament, variants }
       })
-    : list(root?.brands ?? (root?.brand ? [payload] : payload))
+      return { ...material, filaments }
+    })
+    return { ...brand, materials }
+  }
+  const candidates = hasFlatTables
+    ? list(root!.brands).map((value) => {
+        const brand = record(value)
+        return brand ? joinTables(brand, list(root!.materials), list(root!.filaments), list(root!.variants)) : value
+      })
+    : list(root?.brands ?? (root?.brand ? [payload] : payload)).map((value) => {
+        // Per-brand bulk files use { brand, materials[], filaments[], variants[] }.
+        const detail = record(value)
+        const brand = record(detail?.brand)
+        if (!detail || !brand || !Array.isArray(detail.materials) ||
+            !Array.isArray(detail.filaments) || !Array.isArray(detail.variants)) return value
+        return joinTables(brand, detail.materials, detail.filaments, detail.variants)
+      })
   const brands: CatalogBrand[] = []
   const seen = new Set<string>()
   for (const candidateValue of candidates) {
@@ -249,7 +257,7 @@ export async function syncRemoteCatalog(force = false): Promise<RemoteCatalogSta
         for (let offset = 0; offset < entries.length; offset += 8) {
           const batch = entries.slice(offset, offset + 8)
           const loaded = await Promise.all(batch.map(async (entry) => {
-            try { return await fetchJson(`${API}/api/v1/brands/${encodeURIComponent(entry.slug)}/index.json`) }
+            try { return await fetchJson(`${API}/json/brands/${encodeURIComponent(entry.slug)}.json`) }
             catch (error) {
               failedBrands++
               console.warn('[catalog] No se pudo cargar la marca', entry.name, error)
