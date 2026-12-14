@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión a publicar (ej. v0.0.2)'
+        description: 'Versión a publicar (ej. v0.0.3)'
         required: true
         default: 'v0.0.2'
   push:
@@ -45,7 +45,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.version || github.ref_name }}
-          name: Control Filamento BambuStudio ${{ inputs.version || github.ref_name }} — Nuum Lab
+          name: Nuum Lab · Control de Filamento ${{ inputs.version || github.ref_name }} — Nuum Lab
           generate_release_notes: true
           files: |
             dist/*.exe
