@@ -1,4 +1,5 @@
-import { app, shell, BrowserWindow, ipcMain, dialog } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, Menu } from 'electron'
+import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { writeFileSync, mkdirSync } from 'fs'
 import { loadData, saveData, getDataFilePath } from './store'
@@ -11,6 +12,60 @@ import { SEED_CATALOG } from '../shared/catalog'
 import type { AppData, PrinterSettings } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
+let updateCheckInProgress = false
+
+async function checkForAppUpdates(manual = false): Promise<void> {
+  if (!app.isPackaged || updateCheckInProgress) return
+  updateCheckInProgress = true
+  try {
+    const result = await autoUpdater.checkForUpdates()
+    if (!result || result.isUpdateAvailable === false) {
+      if (manual && mainWindow) {
+        await dialog.showMessageBox(mainWindow, { type: 'info', title: 'Actualizaciones', message: 'Ya tienes la última versión de Bambu Filament Control.' })
+      }
+    }
+  } catch (error) {
+    console.error('[updater] No se pudo comprobar si hay actualizaciones:', error)
+    if (manual && mainWindow) {
+      await dialog.showMessageBox(mainWindow, { type: 'warning', title: 'Actualizaciones', message: 'No se pudo comprobar si hay actualizaciones. Revisa tu conexión a Internet.' })
+    }
+  } finally {
+    updateCheckInProgress = false
+  }
+}
+
+autoUpdater.autoDownload = false
+autoUpdater.autoInstallOnAppQuit = true
+autoUpdater.on('update-available', async (info) => {
+  if (!mainWindow) return
+  const answer = await dialog.showMessageBox(mainWindow, {
+    type: 'info',
+    title: 'Actualización disponible',
+    message: `Hay una nueva versión (${info.version}) de Bambu Filament Control.`,
+    detail: '¿Quieres descargarla ahora? Tus datos, inventario y ajustes se conservarán.',
+    buttons: ['Descargar', 'Más tarde'],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (answer.response === 0) {
+    try { await autoUpdater.downloadUpdate() }
+    catch (error) { console.error('[updater] Error descargando actualización:', error) }
+  }
+})
+autoUpdater.on('update-downloaded', async (info) => {
+  if (!mainWindow) return
+  const answer = await dialog.showMessageBox(mainWindow, {
+    type: 'info',
+    title: 'Actualización lista',
+    message: `La versión ${info.version} ya está descargada.`,
+    detail: 'Reinicia la aplicación para completar la instalación.',
+    buttons: ['Reiniciar ahora', 'Después'],
+    defaultId: 0,
+    cancelId: 1
+  })
+  if (answer.response === 0) autoUpdater.quitAndInstall()
+})
+autoUpdater.on('error', (error) => console.error('[updater] Error:', error))
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -55,6 +110,7 @@ onAmsState((state) => {
 })
 
 function registerIpc(): void {
+  ipcMain.handle('app:checkUpdates', () => checkForAppUpdates(true))
   ipcMain.handle('data:get', () => loadData())
 
   ipcMain.handle('data:save', (_e, data: AppData) => {
@@ -181,7 +237,12 @@ async function captureScreens(win: BrowserWindow): Promise<void> {
 
 app.whenReady().then(() => {
   registerIpc()
+  const appMenu = Menu.buildFromTemplate([{ label: 'Ayuda', submenu: [{ label: 'Buscar actualizaciones…', click: () => { void checkForAppUpdates(true) } }, { type: 'separator' }, { label: 'Acerca de Bambu Filament Control', click: () => { if (mainWindow) void dialog.showMessageBox(mainWindow, { title: 'Bambu Filament Control', message: `Bambu Filament Control ${app.getVersion()}`, buttons: ['Aceptar'] }) } }] }])
+  Menu.setApplicationMenu(appMenu)
   createWindow()
+
+  // Busca nuevas versiones automáticamente al iniciar, sin bloquear la apertura.
+  setTimeout(() => { void checkForAppUpdates() }, 5000)
 
   if (process.env.SHOTS && mainWindow) {
     mainWindow.webContents.once('did-finish-load', async () => {
