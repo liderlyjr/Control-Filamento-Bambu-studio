@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Search, Plus, Globe, MapPin, Check, RefreshCw, Database } from 'lucide-react'
+import { Search, Plus, Globe, Check, RefreshCw, Database } from 'lucide-react'
 import { useData } from '../state'
 import { TempBadges, SwatchLabel } from '../components/bits'
 import { useToast } from '../components/Toast'
@@ -12,7 +12,7 @@ export function Catalog(): React.JSX.Element {
   const { notify } = useToast()
   const { t } = useI18n()
   const [q, setQ] = useState('')
-  const [region, setRegion] = useState<'Hepsi' | 'Global' | 'Türkiye'>('Hepsi')
+  const [region, setRegion] = useState<'Hepsi'>('Hepsi')
   const [added, setAdded] = useState<string | null>(null)
   const [syncStatus, setSyncStatus] = useState<CatalogSyncStatus | null>(null)
   const [syncing, setSyncing] = useState(false)
@@ -39,7 +39,7 @@ export function Catalog(): React.JSX.Element {
   }
 
   const brands = useMemo(
-    () => catalog.filter((b) => region === 'Hepsi' || b.region === region),
+    () => catalog,
     [catalog, region]
   )
 
@@ -98,7 +98,7 @@ export function Catalog(): React.JSX.Element {
           <input className="input pl-9" placeholder={t('cat.search')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="flex gap-1 bg-ink-800 rounded-xl p-1">
-          {(['Hepsi', 'Global', 'Türkiye'] as const).map((r) => (
+          {(['Hepsi'] as const).map((r) => (
             <button
               key={r}
               onClick={() => setRegion(r)}
@@ -119,7 +119,7 @@ export function Catalog(): React.JSX.Element {
           <div className="flex items-center gap-2 mb-4">
             <h2 className="font-semibold text-lg">{brand.brand}</h2>
             <span className="chip">
-              {brand.region === 'Türkiye' ? <MapPin size={12} /> : <Globe size={12} />}
+              <Globe size={12} />
               {brand.region}
             </span>
           </div>
