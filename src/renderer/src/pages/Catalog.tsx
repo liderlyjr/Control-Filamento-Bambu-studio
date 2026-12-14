@@ -75,8 +75,8 @@ export function Catalog(): React.JSX.Element {
         <div className="flex-1 min-w-48">
           <div className="font-medium text-sm">Open Filament Database</div>
           <div className="text-xs text-gray-500 mt-1">
-            {syncStatus ? syncStatus.brandCount + ' marcas · ' + syncStatus.materialCount + ' gamas · ' + syncStatus.colorCount + ' colores' : 'Catálogo global de filamentos'}
-            {syncStatus?.syncedAt ? ' · Actualizado ' + new Date(syncStatus.syncedAt).toLocaleString() : ''}
+            {syncStatus ? t('cat.stats', { brands: syncStatus.brandCount, materials: syncStatus.materialCount, colors: syncStatus.colorCount }) : t('cat.source')}
+            {syncStatus?.syncedAt ? ' · ' + t('cat.updated', { date: new Date(syncStatus.syncedAt).toLocaleString() }) : ''}
           </div>
           {syncStatus?.message && <div className={'text-xs mt-1 ' + (syncStatus.state === 'offline' || syncStatus.state === 'empty' ? 'text-amber-400' : 'text-bambu')}>{syncStatus.message}</div>}
         </div>
