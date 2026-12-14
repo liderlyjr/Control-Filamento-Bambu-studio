@@ -88,13 +88,12 @@ function SpoolHistoryModal({
 }): React.JSX.Element {
   const { lang } = useI18n()
   const es = lang === 'es'
-  const tr = lang === 'tr'
   const labels = {
-    title: es ? 'Consumo de este color' : tr ? 'Bu rengin tüketimi' : 'Color usage',
-    total: es ? 'Total gastado' : tr ? 'Toplam tüketim' : 'Total used',
-    pieces: es ? 'Piezas / trabajos' : tr ? 'Baskılar / işler' : 'Prints / jobs',
-    empty: es ? 'Todavía no hay piezas registradas con esta bobina.' : tr ? 'Bu makarada henüz baskı kaydı yok.' : 'No prints recorded for this spool yet.',
-    unnamed: es ? 'Pieza sin nombre' : tr ? 'İsimsiz baskı' : 'Unnamed print'
+    title: es ? 'Consumo de este color' : 'Color usage',
+    total: es ? 'Total gastado' : 'Total used',
+    pieces: es ? 'Piezas / trabajos' : 'Prints / jobs',
+    empty: es ? 'Todavía no hay piezas registradas con esta bobina.' : 'No prints recorded for this spool yet.',
+    unnamed: es ? 'Pieza sin nombre' : 'Unnamed print'
   }
   const rows = spool
     ? entries.flatMap((entry) => {
