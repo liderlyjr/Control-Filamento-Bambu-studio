@@ -1,0 +1,559 @@
+{
+  "fecha": "2026-12-14T17:36:45.131Z",
+  "auditoria": {
+    "fetchedMs": 724,
+    "ofdRaw": {
+      "version": "2026.12.13",
+      "license": "MIT",
+      "tables": {
+        "brands": 187,
+        "materials": 784,
+        "filaments": 2291,
+        "variants": 16291,
+        "sizes": 25744,
+        "stores": 89,
+        "purchase_links": 8470
+      },
+      "hexPresent": 16291,
+      "hexInvalid": [],
+      "hexInvalidCount": 0,
+      "variantsNoHex": 0,
+      "fields": {
+        "filaments": {
+          "uuid": 2291,
+          "id": 2291,
+          "name": 2291,
+          "diameter_tolerance": 2291,
+          "density": 2291,
+          "min_print_temperature": 2080,
+          "max_print_temperature": 2082,
+          "min_bed_temperature": 2038,
+          "max_bed_temperature": 2038,
+          "discontinued": 2291,
+          "brand_id": 2291,
+          "material_id": 2291,
+          "slug": 2291,
+          "material": 2291,
+          "max_dry_temperature": 208,
+          "dry_temperature": 187,
+          "dry_time": 171,
+          "enclosure": 144,
+          "data_sheet_url": 799,
+          "slicer_settings": 335,
+          "min_nozzle_diameter": 43,
+          "chamber_temperature": 29,
+          "min_chamber_temperature": 37,
+          "max_chamber_temperature": 34,
+          "safety_sheet_url": 218,
+          "min_print_speed": 26,
+          "max_print_speed": 36,
+          "moved_from": 28,
+          "shore_hardness_a": 48,
+          "max_volumetric_speed": 63,
+          "min_fan_speed": 144,
+          "max_fan_speed": 172,
+          "mechanical": 16,
+          "shore_hardness_d": 14,
+          "preheat_temperature": 29,
+          "certifications": 5,
+          "sustainability": 58
+        },
+        "variants": {
+          "uuid": 16291,
+          "id": 16291,
+          "name": 16291,
+          "color_hex": 16291,
+          "discontinued": 16291,
+          "filament_id": 16291,
+          "slug": 16291,
+          "traits": 8391,
+          "transmission_distance": 338,
+          "color_hexes": 1158,
+          "color_standards": 441,
+          "moved_from": 292,
+          "sustainability": 69,
+          "hex_variants": 22
+        },
+        "sizes": {
+          "uuid": 25744,
+          "filament_weight": 25744,
+          "diameter": 25744,
+          "spool_refill": 1910,
+          "empty_spool_weight": 5129,
+          "spool_core_diameter": 1404,
+          "article_number": 4775,
+          "discontinued": 25744,
+          "id": 25744,
+          "variant_id": 25744,
+          "gtin": 6397,
+          "container_material": 3304,
+          "container_outer_diameter": 1356,
+          "container_hole_diameter": 1356,
+          "moved_from": 642,
+          "barcode_identifier": 47,
+          "container_details": 1088,
+          "container_width": 1320
+        }
+      },
+      "sample": {
+        "filament": {
+          "uuid": "d00d4cc2-6b42-4539-9188-d8bfa8fc388a",
+          "id": "35b0c351-d9d6-50eb-9ecf-f5709c88afb7",
+          "name": "PLA Basic",
+          "diameter_tolerance": 0.03,
+          "density": 1.25,
+          "min_print_temperature": 190,
+          "max_print_temperature": 220,
+          "min_bed_temperature": 20,
+          "max_bed_temperature": 60,
+          "discontinued": false,
+          "brand_id": "e121d4f4-fba6-5602-91aa-9d5b8501d2df",
+          "material_id": "61361248-4121-5551-88f6-7e8858c50a8d",
+          "slug": "pla_basic",
+          "material": "PLA"
+        },
+        "variants": [],
+        "sizes": [],
+        "brand": "3DEA"
+      }
+    },
+    "spRaw": {
+      "etag": "W/\"6afdcd12-61b915\"",
+      "lastModified": "Wed, 18 Nov 2026 16:06:42 GMT",
+      "entries": 10058,
+      "manufacturers": 87,
+      "hexPresent": 9782,
+      "hexInvalidCount": 0,
+      "hexInvalid": [],
+      "hex8": 37,
+      "noHex": 0,
+      "fields": {
+        "id": 10058,
+        "manufacturer": 10058,
+        "name": 10058,
+        "material": 10058,
+        "density": 10058,
+        "weight": 10058,
+        "spool_weight": 9245,
+        "diameter": 10058,
+        "color_hex": 9782,
+        "translucent": 10058,
+        "glow": 10058,
+        "extruder_temp": 5430,
+        "bed_temp": 5699,
+        "extruder_temp_range": 4729,
+        "bed_temp_range": 4429,
+        "color_hexes": 276,
+        "multi_color_direction": 276,
+        "finish": 1171,
+        "spool_type": 6615,
+        "pattern": 195
+      },
+      "sample": [
+        {
+          "id": "bambulab_pla_aeroblack_1000_175_n",
+          "manufacturer": "Bambu Lab",
+          "name": "Aero Black",
+          "material": "PLA",
+          "density": 1.21,
+          "weight": 1000,
+          "spool_weight": 250,
+          "spool_type": null,
+          "diameter": 1.75,
+          "color_hex": "000000",
+          "color_hexes": null,
+          "transmission_distance": null,
+          "extruder_temp": 235,
+          "extruder_temp_range": null,
+          "bed_temp": 35,
+          "bed_temp_range": null,
+          "finish": null,
+          "multi_color_direction": null,
+          "pattern": null,
+          "translucent": false,
+          "glow": false,
+          "country_of_origin": null
+        },
+        {
+          "id": "bambulab_pla_aerowhite_1000_175_n",
+          "manufacturer": "Bambu Lab",
+          "name": "Aero White",
+          "material": "PLA",
+          "density": 1.21,
+          "weight": 1000,
+          "spool_weight": 250,
+          "spool_type": null,
+          "diameter": 1.75,
+          "color_hex": "FFFFFF",
+          "color_hexes": null,
+          "transmission_distance": null,
+          "extruder_temp": 235,
+          "extruder_temp_range": null,
+          "bed_temp": 35,
+          "bed_temp_range": null,
+          "finish": null,
+          "multi_color_direction": null,
+          "pattern": null,
+          "translucent": false,
+          "glow": false,
+          "country_of_origin": null
+        }
+      ]
+    },
+    "ofdNorm": {
+      "brands": 168,
+      "filaments": 2124,
+      "colors": 16239
+    },
+    "spNorm": {
+      "brands": 87,
+      "filaments": 600,
+      "colors": 6619
+    },
+    "normBadHex": {
+      "ofd": 0,
+      "sp": 0
+    },
+    "brands": {
+      "onlyOfd": 97,
+      "onlySp": 16,
+      "both": 71,
+      "exOnlyOfd": [
+        "123-3D",
+        "22 Network",
+        "3D Prima Basic",
+        "3DE",
+        "3DFOX",
+        "3DPower",
+        "4D-Lab",
+        "Aceaddity",
+        "ACESAY",
+        "Alzament",
+        "American Filament",
+        "Amolen"
+      ],
+      "exOnlySp": [
+        "Abaflex",
+        "Closin",
+        "CR3D",
+        "eSun",
+        "Filament Unger",
+        "Fusion",
+        "gembird",
+        "NTH Grillon",
+        "Printy Please",
+        "R3D",
+        "RatRig",
+        "REDLINE FILAMENT"
+      ],
+      "exBoth": [
+        "3D Fuel",
+        "3D Printing Canada",
+        "3DHoJor",
+        "3DJAKE",
+        "3DO",
+        "3DXTech",
+        "Add-North",
+        "AmazonBasics",
+        "Ambrosia",
+        "AmeLeis",
+        "Anycubic",
+        "Artillery"
+      ]
+    },
+    "brandsNearMiss": [
+      "eSUN 3D ⇄ eSun"
+    ],
+    "brandsNearMissCount": 1,
+    "mergeMs": 156,
+    "merged": {
+      "brands": 183,
+      "filaments": 2551,
+      "colors": 21341,
+      "duplicateColors": 1517
+    },
+    "lines": {
+      "onlyOfd": 1951,
+      "onlySp": 427,
+      "both": 173,
+      "exOnlyOfd": [
+        "3D Fuel · Pro ABS",
+        "3D Fuel · Pro PCTG",
+        "3D Fuel · Pro PETG",
+        "3D Fuel · Dual-Color Silk PLA+",
+        "3D Fuel · Silk PLA+",
+        "3D Fuel · Standard PLA+",
+        "3D Fuel · Tough Pro PLA+",
+        "3D Printing Canada · Budget PETG"
+      ],
+      "exOnlySp": [
+        "3D Fuel · PLA+",
+        "3D Printing Canada · PETG",
+        "3D Printing Canada · PLA",
+        "3DHoJor · ABS+",
+        "3DHoJor · PETG",
+        "3DHoJor · PLA Translucent",
+        "3DHoJor · PLA Glossy",
+        "3DHoJor · PLA-CF"
+      ],
+      "exBoth": [
+        "3DHoJor · PLA Matte",
+        "3DHoJor · PLA",
+        "3DJAKE · ASA",
+        "3DJAKE · PCTG",
+        "3DJAKE · PETG",
+        "3DO · ASA",
+        "3DO · PETG",
+        "3DO · PLA"
+      ]
+    },
+    "colors": {
+      "onlyOfd": 14727,
+      "onlySp": 5102,
+      "both": 1512,
+      "exOnlyOfd": [
+        "3DHoJor PLA Yellow #FFF700",
+        "3DJAKE PCTG Purple #C63DBA",
+        "3DJAKE PCTG Transparent #DEE2DA",
+        "3DJAKE PCTG Transparent Blue #0078BF",
+        "3DJAKE PCTG Transparent Green #62E480",
+        "3DJAKE PCTG Transparent Red #EC0000",
+        "3DJAKE PCTG Transparent Yellow #FFFC6A",
+        "3DJAKE PCTG Yellow #F8CC00"
+      ],
+      "exOnlySp": [
+        "3DHoJor PLA Basic Black #111111",
+        "3DHoJor PLA Basic Blue #1B4A95",
+        "3DHoJor PLA Basic Cold White #D8DDE6",
+        "3DHoJor PLA Basic Fire Engine Red #83282D",
+        "3DHoJor PLA Basic Green #19912E",
+        "3DHoJor PLA Basic Grey #495760",
+        "3DHoJor PLA Basic Light Blue #7CBBF9",
+        "3DHoJor PLA Basic Light Gray #567484"
+      ],
+      "exBoth": [
+        "3DHoJor PLA Matte Almond Yellow #FEF18C / #FFF08C",
+        "3DHoJor PLA Matte Brown #826563 / #8C6B67",
+        "3DHoJor PLA Matte Dark Grey #4D596A / #4D5970",
+        "3DHoJor PLA Matte Deep Black #000000 / #000001",
+        "3DHoJor PLA Matte Fire Engine Red #C8292A / #DE3135",
+        "3DHoJor PLA Matte Light Blue #3DD0FA / #3CD0F1",
+        "3DHoJor PLA Matte Light Khaki #FFECD5 / #E3DDCA",
+        "3DHoJor PLA Matte Milky White #FFFFFF"
+      ]
+    },
+    "math": {
+      "ofdColors": 16239,
+      "spColors": 6619,
+      "dup": 1517,
+      "expected": 21341,
+      "got": 21341,
+      "linesExpected": 2551,
+      "linesGot": 2551,
+      "brandsExpected": 184,
+      "brandsGot": 183,
+      "colorsBothSources": 1512
+    },
+    "dupAudit": {
+      "altHexCount": 675,
+      "hexFarCount": 50,
+      "hexFar": [
+        "3DJAKE · ASA · Light Green: #06B100 vs #699E4B (Δ126)",
+        "Add-North · PETG · Medium Blue: #0000CD vs #4766B2 (Δ127)",
+        "Ambrosia · ASA · Camo Green: #556B2F vs #6699CC (Δ164)",
+        "Ambrosia · PLA · Camo Green: #556B2F vs #6699CC (Δ164)",
+        "Anycubic · PLA Matte · Black: #484A49 vs #000000 (Δ126)",
+        "AURAPOL · PETG · Green Mint: #26A648 vs #00FF00 (Δ121)",
+        "AURAPOL · PETG · Signal Blue: #346CE3 vs #0000FF (Δ123)",
+        "AURAPOL · PETG · Signal Grey: #DED9D4 vs #7F7F7F (Δ156)",
+        "AURAPOL · PLA · Grey: #C5C7C4 vs #7F7F7F (Δ122)",
+        "AURAPOL · PLA · Yellow Green: #00CC00 vs #80FF00 (Δ138)",
+        "AzureFilm · PLA · Gold: #DFB960 vs #67553F (Δ160)",
+        "Bambu Lab · PC · Clear Black: #5A5061 vs #000000 (Δ155)",
+        "Devil Design · ABS · LIGHT GRAY: #000000 vs #C5C7C4 (Δ342)",
+        "Devil Design · ABS · NATURAL: #F9F3E5 vs #858583 (Δ188)",
+        "Devil Design · PETG · BEIGE: #000000 vs #DDC49A (Δ333)"
+      ],
+      "multiDiameterColors": 1703,
+      "fuzzyLineMatches": 7,
+      "fuzzyExamples": [
+        "ANYCUBIC: SpoolmanDB «PLA» → OFD «High-Speed PLA»",
+        "Bambu Lab: SpoolmanDB «PLA» → OFD «PLA Basic»",
+        "Bambu Lab: SpoolmanDB «TPU» → OFD «TPU 95A HF»",
+        "ELEGOO: SpoolmanDB «PLA» → OFD «PLA MATTE»",
+        "NOVTAU: SpoolmanDB «PLA» → OFD «PLA Pearl»",
+        "Protopasta: SpoolmanDB «PLA Matte» → OFD «Fiber HT Matte PLA»",
+        "Sunlu: SpoolmanDB «PLA» → OFD «PLA Matte»"
+      ],
+      "sameNameKeptSeparate": [
+        "Anycubic · High-Speed PLA · blue ×2",
+        "Anycubic · High-Speed PLA · green ×2",
+        "Anycubic · High-Speed PLA · grey ×2",
+        "Anycubic · High-Speed PLA · white ×2",
+        "Bambu Lab · PLA Silk+ · blue ×2",
+        "Bambu Lab · PLA Silk+ · gold ×2"
+      ]
+    },
+    "bambuPlaBasic": {
+      "sources": [
+        "Open Filament Database",
+        "SpoolmanDB"
+      ],
+      "colors": 68,
+      "names": [
+        "Bambu Green*",
+        "Beige*",
+        "Black*",
+        "Blue*",
+        "Blue Gray*",
+        "Bright Green*",
+        "Bronze*",
+        "Brown*",
+        "Cobalt Blue*",
+        "Cocoa Brown*",
+        "Cyan*",
+        "Dark Gray*",
+        "Gold*",
+        "Gray*",
+        "Green",
+        "Hot Pink*",
+        "Indigo Purple*",
+        "Jade White*",
+        "Light Gray*",
+        "Magenta*",
+        "Maroon Red*",
+        "Mistletoe Green*",
+        "Orange*",
+        "Pink*",
+        "Pumpkin Orange*",
+        "Purple*",
+        "Red*",
+        "Silver*",
+        "Sunflower Yellow*",
+        "Turquoise*",
+        "Yellow*",
+        "Aero Black",
+        "Aero White",
+        "Arctic Whisper",
+        "Blueberry Bubblegum",
+        "Cotton Candy Cloud",
+        "Dusk Glare",
+        "Lite Black",
+        "Lite Blue",
+        "Lite Cyan"
+      ]
+    }
+  },
+  "fallos": [
+    {
+      "caso": "1 Las dos responden",
+      "estado": "updated",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: updated [16239]",
+        "SpoolmanDB: updated [6619]"
+      ]
+    },
+    {
+      "caso": "2 OFD no responde",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: error (caché) — Sin conexión con el servidor de la fuente. [16239]",
+        "SpoolmanDB: updated [6619]"
+      ]
+    },
+    {
+      "caso": "3 SpoolmanDB no responde",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: unchanged [16239]",
+        "SpoolmanDB: error (caché) — Sin conexión con el servidor de la fuente. [6619]"
+      ]
+    },
+    {
+      "caso": "4 Ninguna responde (offline)",
+      "estado": "offline",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: error (caché) — Sin conexión con el servidor de la fuente. [16239]",
+        "SpoolmanDB: error (caché) — Sin conexión con el servidor de la fuente. [6619]"
+      ]
+    },
+    {
+      "caso": "5 OFD formato inesperado",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: error (caché) — Open Filament Database respondió con una estructura no reconocida (faltan: brands, materials, filaments, variants; recibido: data). [16239]",
+        "SpoolmanDB: updated [6619]"
+      ]
+    },
+    {
+      "caso": "6 SpoolmanDB formato inesperado",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: unchanged [16239]",
+        "SpoolmanDB: error (caché) — SpoolmanDB respondió con una estructura no reconocida (se esperaba una lista de filamentos; recibido: filaments). [6619]"
+      ]
+    },
+    {
+      "caso": "7 OFD datos incompletos (1/3 variantes)",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: error (caché) — Open Filament Database devolvió datos incompletos (5429 colores frente a 16239 guardados); se conserva la copia anterior. [16239]",
+        "SpoolmanDB: updated [6619]"
+      ]
+    },
+    {
+      "caso": "8 SpoolmanDB datos incompletos (½ sin color)",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: unchanged [16239]",
+        "SpoolmanDB: error (caché) — SpoolmanDB devolvió datos incompletos (3786 colores frente a 6619 guardados); se conserva la copia anterior. [6619]"
+      ]
+    },
+    {
+      "caso": "9 Reinicio sin conexión (lee caché)",
+      "estado": "partial",
+      "marcas": 183,
+      "gamas": 2551,
+      "colores": 21341,
+      "fuentes": [
+        "Open Filament Database: unchanged [16239]",
+        "SpoolmanDB: error (caché) — SpoolmanDB devolvió datos incompletos (3786 colores frente a 6619 guardados); se conserva la copia anterior. [6619]"
+      ]
+    },
+    {
+      "caso": "10 Primera vez, OFD caída",
+      "estado": "partial",
+      "marcas": 87,
+      "gamas": 600,
+      "colores": 6619,
+      "fuentes": [
+        "Open Filament Database: error — Sin conexión con el servidor de la fuente. [0]",
+        "SpoolmanDB: updated [6619]"
+      ]
+    }
+  ]
+}

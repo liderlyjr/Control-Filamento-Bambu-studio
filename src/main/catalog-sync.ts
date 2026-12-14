@@ -21,6 +21,8 @@ import type {
 } from '../shared/types'
 
 export const PARSER_VERSION = 2
+/** Si una fuente devuelve menos del 60 % de los colores guardados, se mantiene la copia anterior. */
+export const MIN_KEEP_RATIO = 0.6
 
 export const DEFAULT_ENDPOINTS = {
   ofdBase: 'https://api.openfilamentdatabase.org',
@@ -294,10 +296,21 @@ function addUnique<T>(list: T[] | undefined, value: T): T[] {
   return arr
 }
 const colorKey = (c: CatalogColor): string => keyOf(c.name)
+const words = (s: string): string[] => s.toLowerCase().split(/[^a-z0-9+]+/).filter(Boolean)
+/** Nombre de color sin las palabras iniciales que repiten la gama ("Matte Almond Yellow" en "PLA Matte" → "almondyellow"). */
+function bareColorKey(name: string, drop: Set<string>): string {
+  const w = words(name)
+  while (w.length > 1 && drop.has(w[0])) w.shift()
+  return keyOf(w.join(' '))
+}
+/** Calificativos que distinguen una gama de otra del mismo material (Silk, Glow, Sparkle…). */
+const QUALIFIERS = new Set(['silk', 'matte', 'glow', 'sparkle', 'galaxy', 'marble', 'translucent', 'transparent', 'metallic', 'rainbow', 'dual', 'tri', 'wood', 'cf', 'gf', 'carbon', 'glitter', 'pearl', 'satin', 'neon', 'fluorescent'])
 
 /** Fusiona un color en una lista: mismo nombre = mismo color; nunca se pisan datos ya presentes. Devuelve true si era un duplicado. */
-function mergeColorInto(colors: CatalogColor[], incoming: CatalogColor, source: string): boolean {
-  const same = colors.find((c) => colorKey(c) === colorKey(incoming))
+function mergeColorInto(colors: CatalogColor[], incoming: CatalogColor, source: string, drop: Set<string> = new Set()): boolean {
+  // Entre fuentes distintas se ignoran las palabras que solo repiten el nombre de la gama.
+  const same = colors.find((c) => colorKey(c) === colorKey(incoming)) ??
+    (drop.size ? colors.find((c) => !c.sources?.includes(source) && bareColorKey(c.name, drop) === bareColorKey(incoming.name, drop)) : undefined)
   if (!same) { colors.push({ ...incoming }); return false }
   if (same.sources?.includes(source) && same.hex !== incoming.hex) {
     // Dentro de la misma fuente, mismo nombre con distinto HEX = variantes distintas.
@@ -329,6 +342,11 @@ function findMatchingMaterial(brand: CatalogBrand, incoming: CatalogMaterial): C
     if (keyOf(m.type) !== keyOf(incoming.type)) continue
     // Solo entre fuentes distintas: dentro de una misma fuente, nombres distintos son gamas distintas.
     if (incomingSources.some((s) => m.sources?.includes(s))) continue
+    // Una gama con calificativo (Silk, Glow, Matte…) solo se une a otra con el mismo calificativo.
+    const targetWords = new Set(words(m.material))
+    const incomingWords = new Set(words(incoming.material))
+    if ([...incomingWords].some((w) => QUALIFIERS.has(w) && !targetWords.has(w))) continue
+    if ([...targetWords].some((w) => QUALIFIERS.has(w) && !incomingWords.has(w))) continue
     const overlap = m.colors.filter((c) => incomingKeys.has(colorKey(c) + c.hex)).length
     if (overlap > bestOverlap) { best = m; bestOverlap = overlap }
   }
@@ -348,9 +366,16 @@ function mergeMaterialInto(brand: CatalogBrand, incoming: CatalogMaterial, sourc
   if (target.tempSource !== 'database' && incoming.tempSource === 'database') {
     target.temp = { ...incoming.temp }; target.tempSource = 'database'; target.tempFrom = incoming.tempFrom
   }
+  const drop = new Set([...words(target.material), ...words(incoming.material)])
   let duplicates = 0
-  for (const c of incoming.colors) if (mergeColorInto(target.colors, c, source)) duplicates++
+  for (const c of incoming.colors) if (mergeColorInto(target.colors, c, source, drop)) duplicates++
   return duplicates
+}
+
+/** Clave de marca: "eSUN 3D" y "eSun" son la misma marca. */
+function brandKey(name: string): string {
+  const k = keyOf(name)
+  return k.length > 4 && k.endsWith('3d') ? k.slice(0, -2) : k
 }
 
 /** Une los catálogos de varios proveedores en uno solo (el orden marca la prioridad). */
@@ -359,7 +384,7 @@ export function mergeCatalogs(lists: { source: string; brands: CatalogBrand[] }[
   let duplicateColors = 0
   for (const { source, brands } of lists) {
     for (const b of brands) {
-      const key = keyOf(b.brand)
+      const key = brandKey(b.brand)
       let target = out.get(key)
       if (!target) {
         target = { ...b, id: 'nuum:' + key, materials: [], sources: [source] }
@@ -590,8 +615,17 @@ export function createCatalogService(options: CatalogServiceOptions) {
       const results = await Promise.allSettled(PROVIDER_ORDER.map((id) => runners[id](c.providers[id], force)))
       PROVIDER_ORDER.forEach((id, i) => {
         const result = results[i]
-        if (result.status === 'fulfilled') { c.providers[id] = result.value; return }
         const prev = c.providers[id]
+        if (result.status === 'fulfilled') {
+          // Una respuesta con muchos menos datos que la copia guardada se considera incompleta.
+          const before = prev?.brands.length ? countCatalog(prev.brands).colors : 0
+          const after = result.value.status.colorCount
+          if (!before || after >= before * MIN_KEEP_RATIO) { c.providers[id] = result.value; return }
+          const message = `${PROVIDERS[id].name} devolvió datos incompletos (${after} colores frente a ${before} guardados); se conserva la copia anterior.`
+          log(`[catálogo] ${message}`)
+          c.providers[id] = { ...prev!, status: { ...prev!.status, state: 'error', checkedAt: now().toISOString(), error: message, usingCache: true } }
+          return
+        }
         const message = errorText(result.reason)
         log(`[catálogo] ${PROVIDERS[id].name}: ${message}`, result.reason)
         // Una fuente caída no borra sus datos anteriores ni afecta a la otra.
