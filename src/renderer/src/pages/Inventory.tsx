@@ -141,7 +141,7 @@ function SpoolHistoryModal({
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="text-sm truncate">{entry.taskName || labels.unnamed}</div>
-                    <div className="text-xs text-gray-500">{new Date(entry.date).toLocaleDateString(es ? 'es-ES' : tr ? 'tr-TR' : 'en-US')}</div>
+                    <div className="text-xs text-gray-500">{new Date(entry.date).toLocaleDateString(es ? 'es-ES' : 'en-US')}</div>
                   </div>
                   <div className="text-sm font-semibold tabular-nums shrink-0">{Math.round(grams)} g</div>
                 </div>
