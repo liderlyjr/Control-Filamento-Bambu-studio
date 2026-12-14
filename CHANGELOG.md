@@ -6,7 +6,6 @@
 - Rebranded the application interface and desktop metadata as Nuum Lab · Control de Filamento.
 - Removed the previous creator's name from visible application titles, update messages and About dialog.
 - Updated Windows installer and portable executable names for Nuum Lab.
-- Updated the application identifier to the Nuum Lab namespace while keeping the existing local data folder name for compatibility.
 - Set the release workflow default to v0.0.3.
 
 ### Preserved
