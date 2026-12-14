@@ -9,7 +9,7 @@ import { discoverPrinters } from './discover'
 import { cloudLogin, cloudLoginCode, cloudTasks, cloudUid, cloudDevices } from './cloud'
 import { mwSearch, mwColors, mwSearchBrowser } from './makerworld'
 import { SEED_CATALOG } from '../shared/catalog'
-import type { AppData, PrinterSettings } from '../shared/types'
+import type { AppData, CloudTask, PrintLogEntry, PrinterSettings, Spool } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
 let updateCheckInProgress = false
@@ -66,6 +66,140 @@ autoUpdater.on('update-downloaded', async (info) => {
   if (answer.response === 0) autoUpdater.quitAndInstall()
 })
 autoUpdater.on('error', (error) => console.error('[updater] Error:', error))
+
+
+/** Empareja el color/tipo de una impresión Cloud con la bobina más probable del inventario. */
+function matchCloudSpool(filament: { type?: string; color?: string }, spools: Spool[]): Spool | null {
+  const active = spools.filter((s) => !s.archived && s.remainingG > 0)
+  if (!active.length) return null
+  const typed = filament.type
+    ? active.filter((s) => s.type.toLowerCase() === filament.type!.toLowerCase())
+    : active
+  const candidates = typed.length ? typed : active
+  const rgb = (hex?: string): [number, number, number] | null => {
+    if (!hex) return null
+    const c = hex.replace('#', '')
+    if (c.length < 6) return null
+    return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]
+  }
+  const target = rgb(filament.color)
+  if (!target) return candidates[0]
+  let best: Spool | null = null
+  let distance = Infinity
+  for (const spool of candidates) {
+    const color = rgb(spool.colorHex)
+    if (!color) continue
+    const d = Math.sqrt((color[0] - target[0]) ** 2 + (color[1] - target[1]) ** 2 + (color[2] - target[2]) ** 2)
+    if (d < distance) { distance = d; best = spool }
+  }
+  return best ?? candidates[0]
+}
+
+function importStartupCloudTasks(data: AppData, tasks: CloudTask[]): AppData {
+  const spools = [...data.spools]
+  const printLog = [...data.printLog]
+  const imported = new Set(printLog.map((entry) => entry.cloudId).filter(Boolean))
+  const now = new Date().toISOString()
+  for (const task of tasks) {
+    if (imported.has(task.id)) continue
+    const filaments = task.filaments?.length ? task.filaments : [{ grams: task.grams }]
+    const deductions: { spoolId: string; grams: number }[] = []
+    const details: string[] = []
+    let totalGrams = 0
+    for (const filament of filaments) {
+      const grams = Math.max(0, Math.round(
+        typeof filament.grams === 'number' && filament.grams > 0
+          ? filament.grams
+          : filaments.length === 1 ? task.grams : 0
+      ))
+      totalGrams += grams
+      if (filament.type || filament.color) details.push([filament.type, filament.color].filter(Boolean).join(' '))
+      const spool = matchCloudSpool({ type: filament.type, color: filament.color }, spools)
+      if (spool && grams > 0) {
+        deductions.push({ spoolId: spool.id, grams })
+        const index = spools.findIndex((s) => s.id === spool.id)
+        if (index >= 0) {
+          spools[index] = {
+            ...spools[index],
+            remainingG: Math.max(0, Math.round(spools[index].remainingG - grams)),
+            opened: true,
+            updatedAt: now
+          }
+        }
+      }
+    }
+    const entry: PrintLogEntry = {
+      id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
+      cloudId: task.id,
+      date: task.date || now,
+      taskName: task.title,
+      grams: totalGrams,
+      source: 'cloud',
+      counted: true,
+      deductions: deductions.length ? deductions : undefined,
+      spoolId: deductions.length === 1 ? deductions[0].spoolId : undefined,
+      detail: details.length ? details.join(', ') : undefined,
+      device: task.device,
+      imageUrl: task.imageUrl
+    }
+    printLog.push(entry)
+    imported.add(task.id)
+  }
+  printLog.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+  return { ...data, spools, printLog }
+}
+
+/** Consulta Bambu Cloud al iniciar y pregunta qué hacer con las impresiones nuevas. */
+async function syncCloudHistoryOnStartup(): Promise<void> {
+  const data = loadData()
+  const cloud = data.settings.cloud
+  if (!cloud?.token) return
+  try {
+    const result = await cloudTasks(cloud.token, cloud.region)
+    if (!result.ok || !result.tasks?.length) {
+      if (!result.ok) console.warn('[cloud-history] No se pudo actualizar el historial:', result.error)
+      return
+    }
+    const importedIds = new Set(data.printLog.map((entry) => entry.cloudId).filter(Boolean))
+    const ignoredIds = new Set(data.settings.cloudHistoryIgnoredIds ?? [])
+    const fresh = result.tasks.filter((task) => !importedIds.has(task.id) && !ignoredIds.has(task.id))
+    if (!fresh.length) return
+
+    if (data.settings.cloudHistoryAutoImport) {
+      saveData(importStartupCloudTasks(data, fresh))
+      return
+    }
+    if (!mainWindow || mainWindow.isDestroyed()) return
+    const preview = fresh.slice(0, 4).map((task) => `• ${task.title}`).join('\n')
+    const more = fresh.length > 4 ? `\n…y ${fresh.length - 4} más` : ''
+    const answer = await dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: fresh.length === 1 ? 'Nueva impresión detectada' : 'Nuevas impresiones detectadas',
+      message: fresh.length === 1
+        ? 'Bambu Cloud ha detectado una impresión nueva.'
+        : `Bambu Cloud ha detectado ${fresh.length} impresiones nuevas.`,
+      detail: `${preview}${more}\n\n¿Quieres agregarlas al historial y actualizar el consumo de tus bobinas?`,
+      buttons: ['Agregar ahora', 'No agregar', 'Siempre automáticamente'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true
+    })
+    if (answer.response === 0) {
+      saveData(importStartupCloudTasks(data, fresh))
+    } else if (answer.response === 1) {
+      const nextIgnored = [...(data.settings.cloudHistoryIgnoredIds ?? []), ...fresh.map((task) => task.id)]
+      saveData({ ...data, settings: { ...data.settings, cloudHistoryIgnoredIds: [...new Set(nextIgnored)].slice(-300) } })
+    } else if (answer.response === 2) {
+      const updated = importStartupCloudTasks({
+        ...data,
+        settings: { ...data.settings, cloudHistoryAutoImport: true }
+      }, fresh)
+      saveData(updated)
+    }
+  } catch (error) {
+    console.error('[cloud-history] Error al actualizar el historial:', error)
+  }
+}
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
@@ -240,6 +374,9 @@ app.whenReady().then(() => {
   const appMenu = Menu.buildFromTemplate([{ label: 'Ayuda', submenu: [{ label: 'Buscar actualizaciones…', click: () => { void checkForAppUpdates(true) } }, { type: 'separator' }, { label: 'Acerca de Control Filamento BambuStudio', click: () => { if (mainWindow) void dialog.showMessageBox(mainWindow, { title: 'Control Filamento BambuStudio', message: `Control Filamento BambuStudio ${app.getVersion()}`, buttons: ['Aceptar'] }) } }] }])
   Menu.setApplicationMenu(appMenu)
   createWindow()
+
+  // Actualiza el historial de Bambu Cloud en cada inicio, sin bloquear la apertura.
+  setTimeout(() => { void syncCloudHistoryOnStartup() }, 1800)
 
   // Busca nuevas versiones automáticamente al iniciar, sin bloquear la apertura.
   setTimeout(() => { void checkForAppUpdates() }, 5000)
