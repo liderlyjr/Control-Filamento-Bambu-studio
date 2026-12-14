@@ -1,23 +1,23 @@
-# Bambu Filament Control — Español
+# Nuum Lab · Control de filamento
 
-**Inventario de filamentos y seguimiento del consumo para impresoras 3D Bambu Lab + AMS.**
+**Gestiona tu inventario de filamentos, controla el consumo y conecta tu impresora Bambu Lab con AMS.**
 
-> **No está afiliada a Bambu Lab.** Es una herramienta comunitaria independiente y de código abierto. Esta adaptación traduce la interfaz al español y mantiene la atribución y la licencia MIT del proyecto original.
+Nuum Lab desarrolla y mantiene esta aplicación independiente para usuarios de impresión 3D. No está afiliada, respaldada ni patrocinada por Bambu Lab.
 
 ## Funciones
 
 - **Inventario de bobinas:** gramos restantes, porcentaje, marca, material, color y temperaturas recomendadas.
-- **Bobinas abiertas o precintadas:** marca las bobinas abiertas y vuelve a precintarlas cuando corresponda.
-- **AMS en directo:** lee por red local el tipo de filamento, color y porcentaje restante de las ranuras compatibles.
+- **Bobinas abiertas o precintadas:** controla el estado de cada bobina.
+- **AMS en directo:** consulta por red local el tipo de filamento, color y porcentaje restante de las ranuras compatibles.
 - **Detección de impresora:** busca la impresora en la red local y ayuda a completar la IP y el número de serie.
-- **Catálogo de filamentos:** colores y temperaturas recomendadas de distintas marcas; puedes añadir bobinas al inventario.
-- **Perfiles de Bambu Studio:** lee perfiles locales para consultar datos de temperatura.
-- **Historial de Bambu Cloud:** importa impresiones anteriores, con gramos, filamento e imagen de portada, y permite revisar los datos antes de descontarlos.
-- **Impresiones multicolor:** permite descontar el consumo de cada filamento de su bobina correspondiente.
+- **Catálogo de filamentos:** consulta colores y temperaturas recomendadas de distintas marcas; también puedes guardar colores personalizados.
+- **Perfiles de Bambu Studio:** consulta datos de temperatura de perfiles locales.
+- **Historial de Bambu Cloud:** importa impresiones anteriores y revisa el consumo antes de descontarlo del inventario.
+- **Impresiones multicolor:** descuenta el consumo de cada filamento de su bobina correspondiente.
 - **MakerWorld:** busca modelos y compara los colores necesarios con los filamentos de tu inventario.
-- **Interfaz en español:** español, inglés y turco seleccionables desde Ajustes.
+- **Interfaz:** español e inglés.
 
-## Instalación en Windows
+## Instalación y desarrollo
 
 Requiere [Node.js 20 o superior](https://nodejs.org/).
 
@@ -46,23 +46,13 @@ Los instaladores se generan en la carpeta `dist/`.
 
 Desde **Ajustes**, inicia sesión en Bambu Cloud para importar el historial de impresión. La aplicación conserva localmente el token de sesión; la contraseña no se guarda en el dispositivo.
 
-## Qué hace y qué no hace
+## Datos y privacidad
 
-- Gestiona el inventario de filamento y su consumo.
-- Lee datos compatibles del AMS y el historial de impresión de Bambu Cloud.
-- No es un laminador y no inicia ni detiene impresiones.
-- No está afiliada a Bambu Lab.
+Los datos de inventario se guardan localmente en `%APPDATA%/bambulab-filament-control/filament-data.json`. La aplicación no está afiliada a Bambu Lab y utiliza los servicios de Bambu Cloud y MakerWorld cuando el usuario decide conectarse a ellos.
 
-Los datos de inventario se guardan localmente en `%APPDATA%/bambulab-filament-control/filament-data.json`.
+## Licencias de terceros
 
-## Proyecto original y atribución
-
-Esta versión está basada en **Bambu Filament Control**, creado por **Batuhan Yiğit**:
-
-- Proyecto original: https://github.com/BatuhanYigit/bambulab-filament-control
-- Licencia: MIT (consulta el archivo `LICENSE`).
-
-Se conserva el aviso de copyright y la licencia del autor original. Esta adaptación no implica que el autor original respalde ni mantenga esta versión traducida.
+Este producto incorpora componentes y código de terceros. Sus avisos de copyright y condiciones de licencia se conservan en el archivo `LICENSE` y deben mantenerse al redistribuir el software. La marca, la interfaz y el mantenimiento de esta adaptación corresponden a **Nuum Lab**.
 
 ## Tecnologías
 
