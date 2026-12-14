@@ -64,7 +64,7 @@ export function Catalog(): React.JSX.Element {
       brandName.toLowerCase().includes(t) ||
       m.material.toLowerCase().includes(t) ||
       m.type.toLowerCase().includes(t) ||
-      m.colors.some((c) => c.name.toLowerCase().includes(t))
+      m.colors.some((c) => (c.name.toLowerCase().includes(t) || c.hex.toLowerCase().includes(t)))
     )
   }
 
