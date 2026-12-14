@@ -112,7 +112,42 @@ function extractColors(filament: Record<string, any>): CatalogColor[] {
 }
 function normalizeDataset(payload: unknown): CatalogBrand[] {
   const root = record(payload)
-  const candidates = list(root?.brands ?? (root?.brand ? [payload] : payload))
+
+  // The current OFD /json/all.json export is relational, not nested:
+  // brands[], materials[], filaments[] and variants[] are separate tables.
+  // Join them by their stable IDs before passing them through the common mapper.
+  const hasFlatTables = Boolean(
+    root && Array.isArray(root.brands) && Array.isArray(root.materials) &&
+    Array.isArray(root.filaments) && Array.isArray(root.variants)
+  )
+  const candidates = hasFlatTables
+    ? list(root!.brands).map((brandValue) => {
+        const brand = record(brandValue)
+        if (!brand) return brandValue
+        const brandId = brand.id
+        const materials = list(root!.materials).filter((value) => {
+          const material = record(value)
+          return material && (material.brand_id === brandId || material.brandId === brandId)
+        }).map((materialValue) => {
+          const material = record(materialValue)
+          if (!material) return materialValue
+          const filaments = list(root!.filaments).filter((value) => {
+            const filament = record(value)
+            return filament && (filament.material_id === material.id || filament.materialId === material.id)
+          }).map((filamentValue) => {
+            const filament = record(filamentValue)
+            if (!filament) return filamentValue
+            const variants = list(root!.variants).filter((value) => {
+              const variant = record(value)
+              return variant && (variant.filament_id === filament.id || variant.filamentId === filament.id)
+            })
+            return { ...filament, variants }
+          })
+          return { ...material, filaments }
+        })
+        return { ...brand, materials }
+      })
+    : list(root?.brands ?? (root?.brand ? [payload] : payload))
   const brands: CatalogBrand[] = []
   const seen = new Set<string>()
   for (const candidateValue of candidates) {
