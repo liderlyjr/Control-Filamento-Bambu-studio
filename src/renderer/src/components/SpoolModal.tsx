@@ -15,7 +15,7 @@ interface Props {
 const CUSTOM = '__custom__'
 
 export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element {
-  const { catalog, addSpool, updateSpool, data } = useData()
+  const { catalog, addSpool, updateSpool, addCatalogColor, data } = useData()
   const { t } = useI18n()
   const rfidOn = data.settings.rfidEnabled !== false
 
@@ -112,6 +112,17 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
     setColorName(name)
     setColorHex(hex)
   }
+
+  const saveColorToCatalog = (): void => {
+    if (!brandObj || !materialObj) return
+    const name = colorName.trim() && colorName !== CUSTOM ? colorName.trim() : `Custom ${colorHex.toUpperCase()}`
+    addCatalogColor(brandObj, materialObj, { name, hex: colorHex.toUpperCase() })
+    setColorName(name)
+  }
+
+  const colorAlreadyInCatalog = !!materialObj?.colors.some(
+    (color) => color.name.toLowerCase() === colorName.trim().toLowerCase() && color.hex.toLowerCase() === colorHex.toLowerCase()
+  )
 
   const save = (): void => {
     const payload = {
@@ -233,6 +244,11 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
           />
           <span className="text-xs text-gray-500 w-16">{colorHex.toUpperCase()}</span>
         </div>
+        {materialObj && !isCustomBrand && !colorAlreadyInCatalog && (
+          <button type="button" className="btn-ghost mt-2 text-xs" onClick={saveColorToCatalog}>
+            + {t('spool.saveColorToCatalog')}
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4 mt-4">
