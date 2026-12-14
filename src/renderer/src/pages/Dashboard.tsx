@@ -32,7 +32,7 @@ function AmsSlotCard({
   rfidOn: boolean
   t: (k: string, p?: Record<string, string | number>) => string
 }): React.JSX.Element {
-  const hex = spool?.colorHex ?? tray.colorHex ?? '#2c3336'
+  const hex = spool?.colorHex ?? tray.colorHex ?? '#ebe3d6'
   // Yüzde önceliği: envanterdeki eşleşen spool → yoksa (RFID açıksa) RFID'den gelen değer
   const invPct = spool ? clampPct(spool.remainingG, spool.netWeightG) : null
   const rfidPct = rfidOn && tray.remainPercent !== undefined && tray.remainPercent >= 0 ? tray.remainPercent : null
@@ -156,7 +156,7 @@ export function Dashboard(): React.JSX.Element {
         <StatCard
           label={t('dash.totalRemaining')}
           value={`${(totalRemaining / 1000).toFixed(2)} kg`}
-          accent="#1ed368"
+          accent="#4e1a2a"
           sub={`${Math.round(totalRemaining)} g`}
         />
         <StatCard
@@ -254,7 +254,7 @@ export function Dashboard(): React.JSX.Element {
                   return (
                     <div className="flex items-center gap-3 pt-1 border-t border-ink-700/50">
                       <span className="text-xs text-gray-500">{t('dash.activeFilament')}:</span>
-                      <ColorSwatch hex={sp?.colorHex ?? activeTrayObj.colorHex ?? '#2c3336'} size={24} ring />
+                      <ColorSwatch hex={sp?.colorHex ?? activeTrayObj.colorHex ?? '#ebe3d6'} size={24} ring />
                       <span className="text-sm text-gray-200">
                         {sp ? `${sp.brand} ${sp.colorName}` : (activeTrayObj.brand ?? activeTrayObj.type)}
                         <span className="text-gray-500">

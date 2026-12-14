@@ -37,8 +37,8 @@ export function ColorSwatch({
         width: size,
         height: size,
         background: hex,
-        border: needsBorder(hex) ? '1px solid #3a4347' : '1px solid rgba(0,0,0,0.25)',
-        boxShadow: ring ? '0 0 0 2px #00ae42' : undefined
+        border: needsBorder(hex) ? '1px solid #c7b9a3' : '1px solid rgba(0,0,0,0.25)',
+        boxShadow: ring ? '0 0 0 2px #4e1a2a' : undefined
       }}
     />
   )
@@ -117,7 +117,7 @@ export function StatCard({
   return (
     <div className="card p-4">
       <div className="text-xs text-gray-500 mb-1">{label}</div>
-      <div className="text-2xl font-bold" style={{ color: accent ?? '#e9edec' }}>
+      <div className="text-2xl font-bold" style={{ color: accent ?? '#1f1410' }}>
         {value}
       </div>
       {sub && <div className="text-xs text-gray-500 mt-0.5">{sub}</div>}

@@ -10,6 +10,7 @@ import { cloudLogin, cloudLoginCode, cloudTasks, cloudUid, cloudDevices } from '
 import { mwSearch, mwColors, mwSearchBrowser } from './makerworld'
 import { SEED_CATALOG } from '../shared/catalog'
 import { getRemoteCatalog, getRemoteCatalogStatus, syncRemoteCatalog } from './remote-catalog'
+import { isKnownFilament, filamentKey, spoolFromCatalog, normalizeHex } from '../shared/filament-match'
 import type { AppData, CatalogBrand, CloudTask, PrintLogEntry, PrinterSettings, Spool } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
@@ -77,6 +78,8 @@ function matchCloudSpool(filament: { type?: string; color?: string }, spools: Sp
     ? active.filter((s) => s.type.toLowerCase() === filament.type!.toLowerCase())
     : active
   const candidates = typed.length ? typed : active
+  // Un filamento que no está en el inventario no se descuenta de otra bobina.
+  if (!isKnownFilament(filament, spools)) return null
   const rgb = (hex?: string): [number, number, number] | null => {
     if (!hex) return null
     const c = hex.replace('#', '')
@@ -94,6 +97,69 @@ function matchCloudSpool(filament: { type?: string; color?: string }, spools: Sp
     if (d < distance) { distance = d; best = spool }
   }
   return best ?? candidates[0]
+}
+
+function buildCatalog(): CatalogBrand[] {
+  const data = loadData()
+  // El catálogo comunitario amplía el catálogo semilla; los colores propios siempre se conservan.
+  const merged = new Map<string, CatalogBrand>()
+  const addBrand = (brand: CatalogBrand): void => {
+    const key = brand.id || brand.brand.trim().toLowerCase()
+    const nameKey = brand.brand.trim().toLowerCase()
+    const existingEntry = [...merged.entries()].find(([id, value]) => id === key || value.brand.trim().toLowerCase() === nameKey)
+    if (!existingEntry) {
+      merged.set(key, { ...brand, materials: brand.materials.map((material) => ({ ...material, colors: [...material.colors] })) })
+      return
+    }
+    const existing = existingEntry[1]
+    for (const incoming of brand.materials) {
+      const material = existing.materials.find((item) => item.material.trim().toLowerCase() === incoming.material.trim().toLowerCase() && item.type.trim().toLowerCase() === incoming.type.trim().toLowerCase())
+      if (!material) { existing.materials.push({ ...incoming, colors: [...incoming.colors] }); continue }
+      for (const color of incoming.colors) {
+        if (!material.colors.some((item) => item.name.toLowerCase() === color.name.toLowerCase() && item.hex.toLowerCase() === color.hex.toLowerCase())) material.colors.push(color)
+      }
+    }
+  }
+  for (const brand of SEED_CATALOG) addBrand(brand)
+  for (const brand of getRemoteCatalog()) addBrand(brand)
+  for (const brand of data.customCatalog ?? []) addBrand(brand)
+  return [...merged.values()].sort((a, b) => a.brand.localeCompare(b.brand))
+}
+
+/** Pregunta si añadir al inventario los filamentos de las impresiones nuevas que no están en él. */
+async function addUnknownFilaments(data: AppData, tasks: CloudTask[]): Promise<AppData> {
+  const unknown = new Map<string, { type?: string; color?: string; task: string }>()
+  for (const task of tasks) {
+    for (const f of task.filaments ?? []) {
+      if (!isKnownFilament(f, data.spools) && !unknown.has(filamentKey(f))) unknown.set(filamentKey(f), { ...f, task: task.title })
+    }
+  }
+  if (!unknown.size || !mainWindow || mainWindow.isDestroyed()) return data
+  const catalog = buildCatalog()
+  const proposals = [...unknown.values()].map((u) => ({ u, spool: spoolFromCatalog(u, catalog) }))
+  const lines = proposals.map(({ u, spool }) => `• ${spool.brand} ${spool.material} · ${spool.colorName} (${spool.type} ${normalizeHex(u.color)}) — «${u.task}»`)
+  const one = proposals.length === 1
+  const answer = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    title: one ? 'Filamento nuevo detectado' : 'Filamentos nuevos detectados',
+    message: one
+      ? 'La impresión usó un filamento que no está en tu inventario.'
+      : `Las impresiones usaron ${proposals.length} filamentos que no están en tu inventario.`,
+    detail: `${lines.join('\n')}\n\n¿Deseas agregar${one ? 'lo' : 'los'} al inventario? Se descontará de la bobina nueva lo que gastó la impresión.`,
+    buttons: [one ? 'Sí, agregarlo' : 'Sí, agregarlos', 'No'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true
+  })
+  if (answer.response !== 0) return data
+  const now = new Date().toISOString()
+  const added: Spool[] = proposals.map(({ spool }) => ({
+    ...spool,
+    id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
+    createdAt: now,
+    updatedAt: now
+  }))
+  return { ...data, spools: [...added, ...data.spools] }
 }
 
 function importStartupCloudTasks(data: AppData, tasks: CloudTask[]): AppData {
@@ -167,7 +233,7 @@ async function syncCloudHistoryOnStartup(): Promise<void> {
     if (!fresh.length) return
 
     if (data.settings.cloudHistoryAutoImport) {
-      saveData(importStartupCloudTasks(data, fresh))
+      saveData(importStartupCloudTasks(await addUnknownFilaments(data, fresh), fresh))
       return
     }
     if (!mainWindow || mainWindow.isDestroyed()) return
@@ -186,15 +252,15 @@ async function syncCloudHistoryOnStartup(): Promise<void> {
       noLink: true
     })
     if (answer.response === 0) {
-      saveData(importStartupCloudTasks(data, fresh))
+      saveData(importStartupCloudTasks(await addUnknownFilaments(data, fresh), fresh))
     } else if (answer.response === 1) {
       const nextIgnored = [...(data.settings.cloudHistoryIgnoredIds ?? []), ...fresh.map((task) => task.id)]
       saveData({ ...data, settings: { ...data.settings, cloudHistoryIgnoredIds: [...new Set(nextIgnored)].slice(-300) } })
     } else if (answer.response === 2) {
-      const updated = importStartupCloudTasks({
+      const updated = importStartupCloudTasks(await addUnknownFilaments({
         ...data,
         settings: { ...data.settings, cloudHistoryAutoImport: true }
-      }, fresh)
+      }, fresh), fresh)
       saveData(updated)
     }
   } catch (error) {
@@ -209,7 +275,7 @@ function createWindow(): void {
     minWidth: 1000,
     minHeight: 680,
     show: false,
-    backgroundColor: '#0d0f10',
+    backgroundColor: '#f4efe6',
     autoHideMenuBar: true,
     title: 'Nuum Lab · Control de Filamento',
     // In dev, point the taskbar/window icon at the generated PNG (packaged builds use the embedded exe icon)
@@ -253,32 +319,7 @@ function registerIpc(): void {
     return true
   })
 
-  ipcMain.handle('catalog:get', () => {
-    const data = loadData()
-    // El catálogo comunitario amplía el catálogo semilla; los colores propios siempre se conservan.
-    const merged = new Map<string, CatalogBrand>()
-    const addBrand = (brand: CatalogBrand): void => {
-      const key = brand.id || brand.brand.trim().toLowerCase()
-      const nameKey = brand.brand.trim().toLowerCase()
-      const existingEntry = [...merged.entries()].find(([id, value]) => id === key || value.brand.trim().toLowerCase() === nameKey)
-      if (!existingEntry) {
-        merged.set(key, { ...brand, materials: brand.materials.map((material) => ({ ...material, colors: [...material.colors] })) })
-        return
-      }
-      const existing = existingEntry[1]
-      for (const incoming of brand.materials) {
-        const material = existing.materials.find((item) => item.material.trim().toLowerCase() === incoming.material.trim().toLowerCase() && item.type.trim().toLowerCase() === incoming.type.trim().toLowerCase())
-        if (!material) { existing.materials.push({ ...incoming, colors: [...incoming.colors] }); continue }
-        for (const color of incoming.colors) {
-          if (!material.colors.some((item) => item.name.toLowerCase() === color.name.toLowerCase() && item.hex.toLowerCase() === color.hex.toLowerCase())) material.colors.push(color)
-        }
-      }
-    }
-    for (const brand of SEED_CATALOG) addBrand(brand)
-    for (const brand of getRemoteCatalog()) addBrand(brand)
-    for (const brand of data.customCatalog ?? []) addBrand(brand)
-    return [...merged.values()].sort((a, b) => a.brand.localeCompare(b.brand))
-  })
+  ipcMain.handle('catalog:get', () => buildCatalog())
   ipcMain.handle('catalog:getStatus', () => getRemoteCatalogStatus())
   ipcMain.handle('catalog:sync', (_e, force = false) => syncRemoteCatalog(Boolean(force)))
 

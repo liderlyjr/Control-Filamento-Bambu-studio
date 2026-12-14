@@ -344,8 +344,8 @@ export function MakerWorld(): React.JSX.Element {
                   width: 22,
                   height: 22,
                   background: hex,
-                  border: needsBorder(hex) ? '1px solid #3a4347' : '1px solid rgba(0,0,0,0.25)',
-                  outline: on ? '2px solid #00ae42' : 'none',
+                  border: needsBorder(hex) ? '1px solid #c7b9a3' : '1px solid rgba(0,0,0,0.25)',
+                  outline: on ? '2px solid #4e1a2a' : 'none',
                   outlineOffset: 2
                 }}
               />
@@ -380,7 +380,7 @@ export function MakerWorld(): React.JSX.Element {
               <div className="relative h-40 bg-ink-900">
                 {m.cover && <img src={m.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}
                 {b === true && (
-                  <span className="absolute top-2 left-2 chip py-0.5 bg-bambu text-black font-medium">
+                  <span className="absolute top-2 left-2 chip py-0.5 bg-bambu text-[#fcfbf7] font-medium">
                     <Check size={12} /> {t('mw.buildable')}
                   </span>
                 )}
@@ -422,7 +422,7 @@ export function MakerWorld(): React.JSX.Element {
                             width: 20,
                             height: 20,
                             background: c.color,
-                            border: needsBorder(c.color) ? '1px solid #3a4347' : '1px solid rgba(0,0,0,0.25)'
+                            border: needsBorder(c.color) ? '1px solid #c7b9a3' : '1px solid rgba(0,0,0,0.25)'
                           }}
                         >
                           <span
