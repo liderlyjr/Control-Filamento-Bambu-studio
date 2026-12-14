@@ -22,7 +22,7 @@ export interface LoginResult {
   error?: string
 }
 
-/** Adım 1: e-posta + şifre ile giriş. MFA varsa kod istenir. */
+/** Inicio de sesión Bambu Cloud: admite contraseña o cuenta social mediante código enviado por Bambu. */
 export async function cloudLogin(account: string, password: string, region: Region): Promise<LoginResult> {
   try {
     const res = await fetch(`${base(region)}/v1/user-service/user/login`, {
