@@ -7,37 +7,38 @@ export default {
         // Tema crema Nuum Lab: fondos crema y acento vino.
         // "ink" son las superficies (de más oscura a más clara se invierte respecto al tema oscuro).
         ink: {
-          900: '#f6ecda',
-          850: '#f3e6cf',
-          800: '#fbf6ec',
-          750: '#f1e4cc',
-          700: '#e8d7b8',
-          600: '#d6bf98',
-          500: '#c0a47b'
+          900: '#efe8dc',
+          850: '#f1ebe1',
+          800: '#fcfbf7',
+          750: '#f3eee5',
+          700: '#ebe3d6',
+          600: '#ddd2c1',
+          500: '#c7b9a3'
         },
         // Acento principal (se mantiene el nombre "bambu" para no tocar cada componente).
         bambu: {
-          DEFAULT: '#4a1220',
-          light: '#6b1d30',
-          dark: '#350c17',
-          glow: '#4a122033'
+          DEFAULT: '#4e1a2a',
+          light: '#6a2a3d',
+          dark: '#3a121f',
+          glow: '#4e1a2a33'
         },
         // Textos en tonos tierra: 100 = más oscuro (texto principal).
         gray: {
-          100: '#1f1410',
-          200: '#2b1d16',
-          300: '#3d2b20',
-          400: '#5c4636',
-          500: '#7a614e',
-          600: '#957b64',
-          700: '#b39a80',
-          800: '#d6bf98',
-          900: '#efddbf'
+          100: '#211a17',
+          200: '#2e2420',
+          300: '#41352f',
+          400: '#5e524b',
+          500: '#7d706a',
+          600: '#9a8d85',
+          700: '#b8aca2',
+          800: '#ddd2c1',
+          900: '#f4efe6'
         },
         accent: {
-          amber: '#ff9f1c',
-          red: '#ff5c5c',
-          blue: '#3da9fc'
+          amber: '#c9822b',
+          red: '#c84b58',
+          coral: '#c84b58',
+          blue: '#3d7fb8'
         }
       },
       fontFamily: {

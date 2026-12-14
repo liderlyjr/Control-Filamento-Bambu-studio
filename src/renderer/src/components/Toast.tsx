@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
                 className="inline-block w-6 h-6 rounded-md shrink-0"
                 style={{
                   background: t.hex,
-                  border: needsBorder(t.hex) ? '1px solid #c0a47b' : '1px solid rgba(0,0,0,0.25)'
+                  border: needsBorder(t.hex) ? '1px solid #c7b9a3' : '1px solid rgba(0,0,0,0.25)'
                 }}
               />
             ) : (

@@ -34,9 +34,9 @@ export function clampPct(remaining: number, net: number): number {
 
 /** Kalan yüzdeye göre renk */
 export function barColor(pct: number): string {
-  if (pct <= 10) return '#c0392b'
+  if (pct <= 10) return '#c84b58'
   if (pct <= 25) return '#d9822b'
-  return '#4a1220'
+  return '#4e1a2a'
 }
 
 export function classNames(...xs: (string | false | undefined | null)[]): string {

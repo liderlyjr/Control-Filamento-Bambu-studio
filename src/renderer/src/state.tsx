@@ -16,7 +16,7 @@ interface DataContextValue {
   data: AppData
   catalog: CatalogBrand[]
   ams: AmsState
-  addSpool: (s: Omit<Spool, 'id' | 'createdAt' | 'updatedAt'>) => void
+  addSpool: (s: Omit<Spool, 'id' | 'createdAt' | 'updatedAt'>) => string
   updateSpool: (id: string, patch: Partial<Spool>) => void
   deleteSpool: (id: string) => void
   addPrintLog: (e: Omit<PrintLogEntry, 'id'>) => void
@@ -61,6 +61,8 @@ export interface CloudImportItem {
   type?: string
   grams: number
   spoolId: string
+  /** El filamento no está en el inventario: se pregunta si añadirlo. */
+  unknown?: boolean
 }
 
 export interface CloudImportRow {
@@ -201,7 +203,9 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
     const now = new Date().toISOString()
     // kısmen kullanılmış (kalan < dolu) eklenirse otomatik açık say
     const opened = s.opened || s.remainingG < s.netWeightG - 0.5
-    setData((p) => ({ ...p, spools: [{ ...s, opened, id: uid(), createdAt: now, updatedAt: now }, ...p.spools] }))
+    const id = uid()
+    setData((p) => ({ ...p, spools: [{ ...s, opened, id, createdAt: now, updatedAt: now }, ...p.spools] }))
+    return id
   }
 
   const updateSpool: DataContextValue['updateSpool'] = (id, patch) => {

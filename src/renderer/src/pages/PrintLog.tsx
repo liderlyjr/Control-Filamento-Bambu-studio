@@ -1,13 +1,14 @@
 import React, { useState } from 'react'
-import { Plus, Trash2, History, RefreshCw, Loader2, AlertCircle, Pencil, X } from 'lucide-react'
+import { Plus, Trash2, History, RefreshCw, Loader2, AlertCircle, Pencil, X, PackagePlus } from 'lucide-react'
 import { useData, bestSpoolMatch, type CloudImportRow } from '../state'
 import { useI18n } from '../i18n'
 import { ColorSwatch } from '../components/bits'
 import { Modal } from '../components/Modal'
 import type { PrintLogEntry } from '../../../shared/types'
+import { isKnownFilament, spoolFromCatalog } from '../../../shared/filament-match'
 
 export function PrintLog(): React.JSX.Element {
-  const { data, addPrintLog, updatePrintLog, deletePrintLog, applyCloudImport, clearCloudLog, importedCloudIds, updateSettings } =
+  const { data, catalog, addSpool, addPrintLog, updatePrintLog, deletePrintLog, applyCloudImport, clearCloudLog, importedCloudIds, updateSettings } =
     useData()
   const { t, lang } = useI18n()
   const locale = lang === 'es' ? 'es-ES' : 'en-US'
@@ -69,8 +70,9 @@ export function PrintLog(): React.JSX.Element {
           const fils = tk.filaments?.length ? tk.filaments : [{ grams: tk.grams }]
           const items = fils.map((f) => {
             const g = Math.round((f.grams && f.grams > 0 ? f.grams : fils.length === 1 ? tk.grams : 0) || 0)
-            const match = bestSpoolMatch({ type: f.type, color: f.color }, data.spools)
-            return { color: f.color, type: f.type, grams: g, spoolId: match?.id ?? '' }
+            const known = isKnownFilament({ type: f.type, color: f.color }, data.spools)
+            const match = known ? bestSpoolMatch({ type: f.type, color: f.color }, data.spools) : null
+            return { color: f.color, type: f.type, grams: g, spoolId: match?.id ?? '', unknown: !known }
           })
           // if per-filament weight is missing, put the total estimate on the first filament
           if (items.reduce((a, it) => a + it.grams, 0) === 0 && tk.grams > 0 && items[0]) {
@@ -342,7 +344,8 @@ export function PrintLog(): React.JSX.Element {
               {/* Per-filament deduction (multi-color) */}
               <div className="mt-3 pl-7 space-y-2">
                 {r.items.map((it, j) => (
-                  <div key={j} className="flex items-center gap-2">
+                  <React.Fragment key={j}>
+                  <div className="flex items-center gap-2">
                     {it.color ? (
                       <ColorSwatch hex={it.color} size={22} />
                     ) : (
@@ -373,6 +376,27 @@ export function PrintLog(): React.JSX.Element {
                       ))}
                     </select>
                   </div>
+                  {it.unknown && !it.spoolId && r.include && (() => {
+                    const proposal = spoolFromCatalog(it, catalog)
+                    return (
+                      <div className="ml-[30px] flex items-center gap-2 rounded-lg bg-bambu/5 border border-bambu/20 px-2.5 py-1.5 text-xs">
+                        <PackagePlus size={14} className="text-bambu shrink-0" />
+                        <span className="flex-1 min-w-0">
+                          {t('log.unknownAsk', { name: `${proposal.brand} ${proposal.material} · ${proposal.colorName}` })}
+                        </span>
+                        <button
+                          className="btn-primary py-1 px-2.5 text-xs"
+                          onClick={() => setItem(i, j, { spoolId: addSpool(proposal), unknown: false })}
+                        >
+                          {t('log.unknownYes')}
+                        </button>
+                        <button className="btn-ghost py-1 px-2.5 text-xs" onClick={() => setItem(i, j, { unknown: false })}>
+                          {t('log.unknownNo')}
+                        </button>
+                      </div>
+                    )
+                  })()}
+                  </React.Fragment>
                 ))}
               </div>
             </div>

@@ -37,8 +37,8 @@ export function ColorSwatch({
         width: size,
         height: size,
         background: hex,
-        border: needsBorder(hex) ? '1px solid #c0a47b' : '1px solid rgba(0,0,0,0.25)',
-        boxShadow: ring ? '0 0 0 2px #4a1220' : undefined
+        border: needsBorder(hex) ? '1px solid #c7b9a3' : '1px solid rgba(0,0,0,0.25)',
+        boxShadow: ring ? '0 0 0 2px #4e1a2a' : undefined
       }}
     />
   )

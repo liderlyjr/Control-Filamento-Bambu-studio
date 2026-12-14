@@ -97,7 +97,7 @@ export function Tour({
             width: rect.width + PAD * 2,
             height: rect.height + PAD * 2,
             borderRadius: 12,
-            border: '2px solid #4a1220',
+            border: '2px solid #4e1a2a',
             boxShadow: '0 0 0 9999px rgba(31,20,16,0.55)',
             transition: 'all 0.2s ease',
             zIndex: 1005
