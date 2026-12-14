@@ -1,6 +1,6 @@
 {
   "name": "bambulab-filament-control",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "description": "Gestión de inventario y seguimiento del consumo de filamento para impresoras Bambu Lab y AMS",
   "main": "./out/main/index.js",
   "author": "Nuum Lab",

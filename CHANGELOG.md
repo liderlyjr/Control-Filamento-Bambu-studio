@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.0.7] - 2026-12-14
+
+### Añadido
+- Inventario por usuario de Bambu: dentro de la carpeta compartida cada cuenta de Bambu tiene su propia subcarpeta (`<usuario>/nuum-filamento.json`). Al iniciar sesión con otra cuenta, la app usa la carpeta de esa cuenta y no mezcla inventarios. La sesión de Bambu y la impresora quedan guardadas en cada PC.
+- Ajustes muestra qué usuario de Bambu está usando la carpeta compartida.
+- Marcas al agregar bobinas y en el catálogo: primero las 5 más conocidas (Bambu Lab, Polymaker, eSun, Sunlu, Elegoo), luego las usadas recientemente (se rellenan solas) y después el resto de la A a la Z.
+
 ## [0.0.6] - 2026-12-14
 
 ### Añadido

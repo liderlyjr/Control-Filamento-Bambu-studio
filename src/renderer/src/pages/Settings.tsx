@@ -608,6 +608,11 @@ function SyncCard(): React.JSX.Element {
             {on ? st?.file : t('sync.offHint')}
           </div>
           {on && (
+            <div className={`text-[11px] mt-0.5 ${st?.user ? 'text-gray-500' : 'text-[#c9822b]'}`}>
+              {st?.user ? t('sync.user', { u: st.user }) : t('sync.noUser')}
+            </div>
+          )}
+          {on && (
             <div className="text-[11px] text-gray-500 mt-0.5">
               {st?.lastSync ? t('sync.last', { date: new Date(st.lastSync).toLocaleString('es-ES') }) : t('sync.pending')}
             </div>

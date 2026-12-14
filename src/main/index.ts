@@ -2,7 +2,7 @@ import { app, shell, BrowserWindow, ipcMain, dialog, Menu } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { writeFileSync, mkdirSync, existsSync } from 'fs'
-import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, SHARED_FILE_NAME } from './store'
+import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, sharedFileIn } from './store'
 import { mergeData } from '../shared/sync-merge'
 import { readStudioProfiles, findStudioPath } from './studio'
 import { connectPrinter, connectCloud, disconnectPrinter, getAmsState, onAmsState, refreshPrinter } from './printer'
@@ -410,7 +410,7 @@ function registerIpc(): void {
     const mine = loadData()
     let initial = mine
     let other: ReturnType<typeof readSharedFile> = null
-    try { other = readSharedFile(join(folder, SHARED_FILE_NAME)) } catch { other = null }
+    try { other = readSharedFile(sharedFileIn(folder)) } catch { other = null }
     if (other) {
       const when = new Date(other.mtime).toLocaleString('es-ES')
       const answer = await dialog.showMessageBox(mainWindow, {

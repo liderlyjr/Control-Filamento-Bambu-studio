@@ -85,6 +85,45 @@ try {
   assert.equal(B.getSyncStatus().folder, undefined)
   ok('Dejar de sincronizar vuelve a "solo este PC" con los datos intactos')
 
+  // Una carpeta por usuario de Bambu
+  const users = join(work, 'Drive2')
+  const withUser = (d, account) => ({ ...d, settings: { ...d.settings, cloud: account ? { account, token: 't', region: 'global' } : undefined } })
+  const C = await pc('pcC')
+  const D = await pc('pcD')
+  const E = await pc('pcE')
+  // 0.0.6: archivo común en la raíz, sin usuario
+  writeFileSync(join(work, 'legacy.json'), '')
+  C.saveData(empty([spool('ana1', 'Black', 500)]))
+  C.setSyncFolder(users, C.loadData())
+  assert.ok(existsSync(join(users, 'nuum-filamento.json')))
+  C.saveData(withUser(C.loadData(), 'ana@correo.com'))
+  const anaFile = join(users, 'ana@correo.com', 'nuum-filamento.json')
+  assert.ok(existsSync(anaFile))
+  assert.deepEqual(JSON.parse(readFileSync(anaFile, 'utf-8')).spools.map((s) => s.id), ['ana1'])
+  assert.equal(JSON.parse(readFileSync(anaFile, 'utf-8')).settings.cloud, undefined)
+  ok('Usuarios: al iniciar sesión se crea su subcarpeta con su inventario (y la sesión no se copia al archivo)')
+
+  D.saveData(withUser(empty([spool('luis1', 'Teal', 800)]), 'luis'))
+  D.setSyncFolder(users, D.loadData())
+  assert.ok(existsSync(join(users, 'luis', 'nuum-filamento.json')))
+  assert.deepEqual(JSON.parse(readFileSync(anaFile, 'utf-8')).spools.map((s) => s.id), ['ana1'])
+  ok('Usuarios: otro usuario en la misma carpeta tiene su propio archivo y no toca el de Ana')
+
+  E.saveData(withUser(empty([]), 'ana@correo.com'))
+  const fromAna = E.readSharedFile(E.sharedFileIn(users)).data
+  E.setSyncFolder(users, { ...fromAna, settings: E.loadData().settings })
+  assert.deepEqual(E.loadData().spools.map((s) => s.id), ['ana1'])
+  ok('Usuarios: Ana en otro PC ve su mismo inventario')
+
+  let seen = null
+  E.onExternalChange((d) => { seen = d })
+  E.saveData(withUser(E.loadData(), 'luis'))
+  assert.deepEqual(E.loadData().spools.map((s) => s.id), ['luis1'])
+  E.saveData(withUser(E.loadData(), 'ana@correo.com'))
+  assert.deepEqual(E.loadData().spools.map((s) => s.id), ['ana1'])
+  assert.ok(seen)
+  ok('Usuarios: cambiar de usuario en un PC carga el inventario de ese usuario, sin mezclarlos')
+
   // AMS automático
   const amsOut = join(work, 'ams.mjs')
   await build({ entryPoints: [join(root, 'src/shared/ams-sync.ts')], bundle: true, platform: 'node', format: 'esm', outfile: amsOut, logLevel: 'silent' })

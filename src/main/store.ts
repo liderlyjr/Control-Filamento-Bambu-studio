@@ -2,7 +2,7 @@ import { app } from 'electron'
 import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, statSync, watchFile, unwatchFile } from 'fs'
 import { join, dirname } from 'path'
 import type { AppData, SyncStatus } from '../shared/types'
-import { mergeData, sharedView } from '../shared/sync-merge'
+import { mergeData, sharedView, LOCAL_SETTINGS } from '../shared/sync-merge'
 
 const DATA_FILE = join(app.getPath('userData'), 'filament-data.json')
 const SYNC_CONFIG = join(app.getPath('userData'), 'sync-config.json')
@@ -51,9 +51,36 @@ function readSyncFolder(): string | null {
   } catch { return null }
 }
 
+/** Usuario de Bambu de este PC (cada usuario tiene su propia subcarpeta en la carpeta compartida). */
+function currentUser(): string | null {
+  const account = (cache ?? localOnly()).settings.cloud?.account?.trim()
+  return account ? account : null
+}
+
+/** Nombre de carpeta válido en Windows a partir del usuario de Bambu. */
+export function userFolderName(account: string): string {
+  return account.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/[. ]+$/, '') || 'usuario'
+}
+
+function fileFor(folder: string, user: string | null): string {
+  return user ? join(folder, userFolderName(user), SHARED_FILE_NAME) : join(folder, SHARED_FILE_NAME)
+}
+
+/** Archivo que usaría este PC dentro de una carpeta compartida (según su usuario de Bambu). */
+export function sharedFileIn(folder: string): string {
+  return fileFor(folder, currentUser())
+}
+
 export function getSharedFile(): string | null {
   const folder = readSyncFolder()
-  return folder ? join(folder, SHARED_FILE_NAME) : null
+  return folder ? fileFor(folder, currentUser()) : null
+}
+
+/** Los ajustes de este PC se conservan siempre al cargar un inventario del archivo compartido. */
+function keepLocal(fromFile: AppData, local: AppData): AppData {
+  const settings = { ...fromFile.settings }
+  for (const k of LOCAL_SETTINGS) (settings as unknown as Record<string, unknown>)[k] = local.settings[k]
+  return { ...fromFile, settings }
 }
 
 export function readSharedFile(file: string): { data: AppData; mtime: number } | null {
@@ -118,23 +145,44 @@ export function onExternalChange(cb: (data: AppData) => void): void {
   changeListener = cb
 }
 
+/**
+ * Empieza a usar el archivo de un usuario. Si aún no existe, se crea:
+ * - la primera vez (migración), con el inventario de este PC combinado con el de la 0.0.6 en la raíz;
+ * - si este PC venía de otro usuario, con un inventario vacío (no se mezclan inventarios de usuarios distintos).
+ */
+function openUserFile(file: string, local: AppData, firstTime: boolean): void {
+  const disk = readSharedFile(file)
+  if (disk) {
+    cache = keepLocal(disk.data, local)
+    base = disk.data
+    lastMtime = disk.mtime
+    lastSync = new Date().toISOString()
+    writeLocal(cache)
+    return
+  }
+  let initial = local
+  const folder = readSyncFolder()
+  const legacy = folder ? join(folder, SHARED_FILE_NAME) : null
+  if (legacy && legacy !== file && firstTime) {
+    try {
+      const old = readSharedFile(legacy)
+      const owner = old?.data.settings.cloud?.account
+      if (old && (!owner || owner === local.settings.cloud?.account)) initial = mergeData(null, local, keepLocal(old.data, local))
+    } catch { /* archivo antiguo ilegible: se ignora */ }
+  }
+  if (!firstTime) initial = { ...local, spools: [], printLog: [], customCatalog: [] }
+  cache = initial
+  writeLocal(initial)
+  writeShared(file, initial)
+}
+
 export function loadData(): AppData {
   if (cache) return cache
   cache = localOnly()
   const file = getSharedFile()
   if (file) {
     try {
-      const disk = readSharedFile(file)
-      if (disk) {
-        // El archivo compartido manda; los ajustes propios de este PC se conservan.
-        cache = { ...disk.data, settings: { ...disk.data.settings, studioPath: cache.settings.studioPath } }
-        base = disk.data
-        lastMtime = disk.mtime
-        lastSync = new Date().toISOString()
-        writeLocal(cache)
-      } else {
-        writeShared(file, cache)
-      }
+      openUserFile(file, cache, true)
     } catch (e) {
       lastError = 'No se pudo leer el archivo compartido; se usa la copia de este PC.'
       console.error('[sync]', e)
@@ -151,6 +199,21 @@ export function saveData(data: AppData): void {
   writeLocal(data)
   const file = getSharedFile()
   if (!file) return
+  if (watching && watching !== file) {
+    // Cambió el usuario de Bambu en este PC: se pasa a su carpeta.
+    const prevUser = prev?.settings.cloud?.account
+    try {
+      base = null
+      lastMtime = 0
+      openUserFile(file, data, !prevUser)
+      startWatching(file)
+      if (cache) changeListener?.(cache)
+    } catch (e) {
+      lastError = 'No se pudo abrir la carpeta de este usuario; los cambios están a salvo en este PC.'
+      console.error('[sync]', e)
+    }
+    return
+  }
   try {
     // Si el otro PC guardó mientras tanto, primero se combina para no pisar sus cambios.
     const changedOutside = existsSync(file) && statSync(file).mtimeMs !== lastMtime
@@ -168,7 +231,8 @@ export function getDataFilePath(): string {
 
 export function getSyncStatus(): SyncStatus {
   const folder = readSyncFolder()
-  return { folder: folder ?? undefined, file: folder ? join(folder, SHARED_FILE_NAME) : undefined, lastSync, error: lastError }
+  const user = currentUser()
+  return { folder: folder ?? undefined, file: folder ? fileFor(folder, user) : undefined, user: user ?? undefined, lastSync, error: lastError }
 }
 
 /** Activa (o desactiva, con null) la carpeta compartida usando "data" como inventario inicial. */
