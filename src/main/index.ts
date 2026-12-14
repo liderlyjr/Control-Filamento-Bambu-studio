@@ -254,7 +254,31 @@ function registerIpc(): void {
 
   ipcMain.handle('catalog:get', () => {
     const data = loadData()
-    return [...SEED_CATALOG, ...(data.customCatalog ?? [])]
+    // Merge custom colors/materials into built-in brands instead of creating duplicate brands.
+    const merged = new Map(SEED_CATALOG.map((brand) => [
+      brand.id,
+      { ...brand, materials: brand.materials.map((material) => ({ ...material, colors: [...material.colors] })) }
+    ]))
+    for (const customBrand of data.customCatalog ?? []) {
+      const existing = merged.get(customBrand.id)
+      if (!existing) {
+        merged.set(customBrand.id, customBrand)
+        continue
+      }
+      for (const customMaterial of customBrand.materials) {
+        const material = existing.materials.find((item) => item.material === customMaterial.material)
+        if (!material) {
+          existing.materials.push(customMaterial)
+          continue
+        }
+        for (const color of customMaterial.colors) {
+          if (!material.colors.some((item) => item.name.toLowerCase() === color.name.toLowerCase() && item.hex.toLowerCase() === color.hex.toLowerCase())) {
+            material.colors.push(color)
+          }
+        }
+      }
+    }
+    return [...merged.values()]
   })
 
   ipcMain.handle('studio:getProfiles', (_e, path?: string) => {
