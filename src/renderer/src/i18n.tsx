@@ -297,10 +297,10 @@ const EN: Dict = {
 }
 
 const ES: Dict = {
-  "app.title": "Control de filamento",
-  "app.subtitle": "Bambu Lab · AMS",
+  "app.title": "Nuum Lab · Control de filamento",
+  "app.subtitle": "NUUM LAB · Bambu Lab AMS",
   "app.loading": "Cargando…",
-  "app.poweredBy": "Desarrollado por Batuhan Yiğit",
+  "app.poweredBy": "NUUM LAB",
   "nav.dashboard": "Panel",
   "nav.inventory": "Inventario",
   "nav.catalog": "Catálogo",
