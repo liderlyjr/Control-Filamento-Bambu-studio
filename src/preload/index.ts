@@ -2,6 +2,7 @@ import { contextBridge, ipcRenderer } from 'electron'
 import type {
   AppData,
   CatalogBrand,
+  CatalogSyncStatus,
   AmsState,
   PrinterSettings,
   StudioProfile,
@@ -30,6 +31,13 @@ const api = {
   getData: (): Promise<AppData> => ipcRenderer.invoke('data:get'),
   saveData: (data: AppData): Promise<boolean> => ipcRenderer.invoke('data:save', data),
   getCatalog: (): Promise<CatalogBrand[]> => ipcRenderer.invoke('catalog:get'),
+  getCatalogStatus: (): Promise<CatalogSyncStatus> => ipcRenderer.invoke('catalog:getStatus'),
+  syncCatalog: (force = true): Promise<CatalogSyncStatus> => ipcRenderer.invoke('catalog:sync', force),
+  onCatalogUpdated: (cb: () => void): (() => void) => {
+    const handler = (): void => cb()
+    ipcRenderer.on('catalog:updated', handler)
+    return () => ipcRenderer.removeListener('catalog:updated', handler)
+  },
 
   getStudioProfiles: (path?: string): Promise<StudioProfile[]> =>
     ipcRenderer.invoke('studio:getProfiles', path),
