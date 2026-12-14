@@ -163,13 +163,13 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
   const id = React.useId().replace(/:/g, '')
   const hex = spool.colorHex || '#999999'
   const light = needsBorder(hex)
-  const hub = 15
-  const outer = 39
-  const rf = pct > 0 ? hub + 1.5 + (outer - hub - 1.5) * pct : 0
+  const hub = 12
+  const outer = 44
+  // El hueco gastado se exagera un poco (curva) para que se note desde los primeros gramos.
+  const shown = Math.pow(pct, 1.3)
+  const rf = pct > 0 ? hub + 1.5 + (outer - hub - 1.5) * shown : 0
   const rings: number[] = []
   for (let r = hub + 3; r < rf - 0.5; r += 2.4) rings.push(r)
-  const low = opened && pct * 100 <= 15
-  const gauge = 2 * Math.PI * 46
   const svg = (
     <svg width={size} height={size} viewBox="0 0 100 100" className="block">
       <defs>
@@ -184,26 +184,11 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
           <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
         </radialGradient>
         <pattern id={`gr${id}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="3" height="3" fill="#dcdcd8" />
-          <line x1="0" y1="0" x2="0" y2="3" stroke="#cfcfca" strokeWidth="1.2" />
+          <rect width="3" height="3" fill="#d3d3ce" />
+          <line x1="0" y1="0" x2="0" y2="3" stroke="#bfbfb9" strokeWidth="1.3" />
         </pattern>
       </defs>
-      {/* Anillo de progreso: lo que queda, en el color del filamento */}
-      <circle cx="50" cy="50" r="46" fill="none" stroke="#e6ded2" strokeWidth="5" />
-      {opened && pct > 0 && light && !low && (
-        <circle cx="50" cy="50" r="46" fill="none" stroke="#a89c92" strokeWidth="6.4" strokeLinecap="round"
-          strokeDasharray={`${gauge * pct} ${gauge}`} transform="rotate(-90 50 50)" />
-      )}
-      {opened && pct > 0 && (
-        <circle
-          cx="50" cy="50" r="46" fill="none"
-          stroke={low ? '#c84b58' : hex}
-          strokeWidth={light && !low ? 4.4 : 5} strokeLinecap="round"
-          strokeDasharray={`${gauge * pct} ${gauge}`}
-          transform="rotate(-90 50 50)"
-        />
-      )}
-      <circle cx="50" cy="50" r="42.5" fill={`url(#fl${id})`} stroke="#c4c4bf" strokeWidth="0.8" />
+      <circle cx="50" cy="50" r="48" fill={`url(#fl${id})`} stroke="#c4c4bf" strokeWidth="0.9" />
       {/* Hueco gastado: canal rayado gris donde ya no hay filamento */}
       <circle cx="50" cy="50" r={outer} fill={`url(#gr${id})`} stroke="#c9c9c4" strokeWidth="0.6" />
       {rf > 0 && (
@@ -213,6 +198,7 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
             <circle key={r} cx="50" cy="50" r={r} fill="none" stroke={light ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.13)'} strokeWidth="0.6" />
           ))}
           <circle cx="50" cy="50" r={rf} fill={`url(#fi${id})`} />
+          <circle cx="50" cy="50" r={rf + 0.9} fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth="1" />
         </>
       )}
       <circle cx="50" cy="50" r={hub} fill="#e2e2df" stroke="#c4c4bf" strokeWidth="0.8" />
