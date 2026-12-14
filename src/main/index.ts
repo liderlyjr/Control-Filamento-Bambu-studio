@@ -405,7 +405,8 @@ app.whenReady().then(() => {
 
   // Sincroniza el catálogo global en segundo plano; si no hay red se conserva la caché local.
   setTimeout(() => { void syncRemoteCatalog().then((status) => {
-    if (status.state === 'updated' && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('catalog:updated')
+    // Avisa a la interfaz si al menos una fuente trajo datos nuevos (aunque la otra haya fallado).
+    if (status.providers?.some((p) => p.state === 'updated') && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('catalog:updated')
   }) }, 900)
 
   // Busca nuevas versiones automáticamente al iniciar, sin bloquear la apertura.

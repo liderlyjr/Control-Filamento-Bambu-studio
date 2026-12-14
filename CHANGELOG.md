@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.0.4] - 2026-12-14
+
+### Añadido
+- Catálogo multifuente: Open Filament Database + SpoolmanDB unificados en un único catálogo local.
+- Estado por proveedor en la pantalla del catálogo (conectado, sin cambios o error), fecha de última sincronización, marcas, filamentos y colores de cada fuente, y error concreto de cada una.
+- Referencia/SKU, diámetros, filamentos multicolor y origen de cada color.
+- `npm run check:catalog`: pruebas del catálogo sin abrir la aplicación.
+
+### Corregido
+- «La fuente respondió, pero no se pudo reconocer su estructura»: la exportación de Open Filament Database es relacional (tablas brands/materials/filaments/variants/sizes) y la alternativa por marca usaba un endpoint sin colores.
+- Las temperaturas de Open Filament Database se leen de los campos reales (min/max_print_temperature, min/max_bed_temperature).
+- Si una fuente falla, la otra sigue actualizándose y se conserva la copia guardada; sin Internet el catálogo no se pierde.
+- La comprobación de versión ya no descarga el manifiesto de 6 MB en cada inicio.
+
+### Cambiado
+- Licencia: el código pasa a ser propiedad de Nuum Lab (se retira la licencia MIT anterior con permiso de su autor). Se mantienen las atribuciones MIT de los datos de Open Filament Database y SpoolmanDB.
+
 ## [0.0.3] - 2026-12-14
 
 ### Changed

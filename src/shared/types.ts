@@ -22,6 +22,16 @@ export interface CatalogColor {
   image?: string
   /** Procedencia del color: catálogo comunitario o entrada manual. */
   source?: string
+  /** Todas las fuentes que aportan este color (catálogo unificado). */
+  sources?: string[]
+  /** Colores adicionales de un filamento multicolor (#RRGGBB). */
+  hexes?: string[]
+  /** Diámetros disponibles en mm (1.75, 2.85…). */
+  diameters?: number[]
+  /** URL del registro en la fuente de origen. */
+  url?: string
+  /** HEX distinto publicado por otra fuente para el mismo color (no se descarta). */
+  altHexes?: { source: string; hex: string }[]
 }
 
 export interface CatalogMaterial {
@@ -35,6 +45,35 @@ export interface CatalogMaterial {
   /** Genelde dolu net ağırlık (g) */
   defaultNetWeight: number
   colors: CatalogColor[]
+  /** Fuentes que aportan esta gama (catálogo unificado). */
+  sources?: string[]
+  /** Fuente de la que procede la temperatura mostrada. */
+  tempFrom?: string
+}
+
+export type CatalogProviderId = 'ofd' | 'spoolmandb'
+
+/** Estado de un proveedor del catálogo unificado. */
+export interface CatalogProviderStatus {
+  id: CatalogProviderId
+  name: string
+  homepage: string
+  license: string
+  attribution: string
+  /** updated = conectado y con datos nuevos · unchanged = conectado sin cambios · error = falló · never = nunca sincronizado */
+  state: 'updated' | 'unchanged' | 'error' | 'never'
+  /** Última sincronización correcta. */
+  syncedAt?: string
+  /** Último intento (correcto o no). */
+  checkedAt?: string
+  version?: string
+  brandCount: number
+  filamentCount: number
+  colorCount: number
+  /** Error concreto del último intento. */
+  error?: string
+  /** true si se muestran datos guardados de una sincronización anterior. */
+  usingCache?: boolean
 }
 
 export interface CatalogSyncStatus {
@@ -44,8 +83,12 @@ export interface CatalogSyncStatus {
   brandCount: number
   materialCount: number
   colorCount: number
-  state: 'cached' | 'updated' | 'offline' | 'empty' | 'syncing'
+  state: 'cached' | 'updated' | 'offline' | 'empty' | 'syncing' | 'partial'
   message?: string
+  /** Estado de cada proveedor (catálogo multifuente). */
+  providers?: CatalogProviderStatus[]
+  /** Registros de una fuente que coincidieron con otra y se fusionaron. */
+  duplicateColors?: number
 }
 
 export interface CatalogBrand {
@@ -55,6 +98,8 @@ export interface CatalogBrand {
   region: 'Global' | 'Türkiye'
   website?: string
   materials: CatalogMaterial[]
+  /** Fuentes que aportan esta marca (catálogo unificado). */
+  sources?: string[]
 }
 
 export interface Spool {

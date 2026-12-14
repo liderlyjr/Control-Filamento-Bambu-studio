@@ -10,7 +10,7 @@ Nuum Lab desarrolla y mantiene esta aplicación independiente para usuarios de i
 - **Bobinas abiertas o precintadas:** controla el estado de cada bobina.
 - **AMS en directo:** consulta por red local el tipo de filamento, color y porcentaje restante de las ranuras compatibles.
 - **Detección de impresora:** busca la impresora en la red local y ayuda a completar la IP y el número de serie.
-- **Catálogo de filamentos:** consulta colores y temperaturas recomendadas de distintas marcas; también puedes guardar colores personalizados.
+- **Catálogo de filamentos multifuente:** une Open Filament Database y SpoolmanDB en un único catálogo local (marcas, gamas, colores con HEX, temperaturas, diámetros y referencias). Si una fuente falla, la otra sigue actualizándose y se conserva la copia guardada; también puedes guardar colores personalizados.
 - **Perfiles de Bambu Studio:** consulta datos de temperatura de perfiles locales.
 - **Historial de Bambu Cloud:** importa impresiones anteriores y revisa el consumo antes de descontarlo del inventario.
 - **Impresiones multicolor:** descuenta el consumo de cada filamento de su bobina correspondiente.
@@ -50,9 +50,11 @@ Desde **Ajustes**, inicia sesión en Bambu Cloud para importar el historial de i
 
 Los datos de inventario se guardan localmente en `%APPDATA%/bambulab-filament-control/filament-data.json`. La aplicación no está afiliada a Bambu Lab y utiliza los servicios de Bambu Cloud y MakerWorld cuando el usuario decide conectarse a ellos.
 
-## Licencias de terceros
+## Licencia y datos de terceros
 
-Este producto incorpora componentes y código de terceros. Sus avisos de copyright y condiciones de licencia se conservan en el archivo `LICENSE` y deben mantenerse al redistribuir el software. La marca, la interfaz y el mantenimiento de esta adaptación corresponden a **Nuum Lab**.
+© 2026 Nuum Lab. Todos los derechos reservados (ver `LICENSE`).
+
+El catálogo usa datos de **Open Filament Database** (SimplyPrint, licencia MIT) y de **SpoolmanDB** (© 2024 Donkie, licencia MIT). La aplicación muestra estas atribuciones en la pantalla del catálogo y deben mantenerse.
 
 ## Tecnologías
 
