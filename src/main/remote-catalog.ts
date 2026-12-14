@@ -204,22 +204,34 @@ export async function syncRemoteCatalog(force = false): Promise<RemoteCatalogSta
       if (!force && existing?.brands.length && version && existing.version === version) {
         return { ...existing.status, state: 'cached', message: 'El catálogo ya está actualizado.' }
       }
-      const dataset = await fetchJson(`${API}/json/all.json`)
-      let brands = normalizeDataset(dataset)
-      // Si cambia el formato del archivo masivo, recurrimos a los endpoints oficiales por marca.
+      let brands: CatalogBrand[] = []
+      // Primero intentamos la descarga masiva. Si falla por red o tamaño, usamos la API por marcas.
+      try {
+        const dataset = await fetchJson(`${API}/json/all.json`)
+        brands = normalizeDataset(dataset)
+      } catch (error) {
+        console.warn('[catalog] Falló la descarga masiva; se usará la API por marcas:', error)
+      }
       if (!brands.length) {
         const index = await fetchJson(`${API}/api/v1/brands/index.json`)
         const entries = list(record(index)?.brands).map(record).filter((item): item is Record<string, any> => Boolean(item && item.slug))
         const details: any[] = []
+        let failedBrands = 0
         for (let offset = 0; offset < entries.length; offset += 8) {
           const batch = entries.slice(offset, offset + 8)
           const loaded = await Promise.all(batch.map(async (entry) => {
             try { return await fetchJson(`${API}/api/v1/brands/${encodeURIComponent(entry.slug)}/index.json`) }
-            catch (error) { console.warn('[catalog] No se pudo cargar la marca', entry.name, error); return null }
+            catch (error) {
+              failedBrands++
+              console.warn('[catalog] No se pudo cargar la marca', entry.name, error)
+              return null
+            }
           }))
           details.push(...loaded.filter(Boolean))
         }
         brands = normalizeDataset({ brands: details })
+        if (!brands.length) throw new Error('No se pudo descargar ninguna marca del catálogo. Comprueba la conexión e inténtalo de nuevo.')
+        if (failedBrands) console.warn('[catalog] Marcas omitidas por error de conexión: ' + failedBrands)
       }
       if (!brands.length) throw new Error('La fuente respondió, pero no se pudo reconocer su estructura. Se conserva la copia anterior.')
       const materialCount = brands.reduce((sum, brand) => sum + brand.materials.length, 0)
