@@ -1,4 +1,4 @@
-# Nuum Lab · Control de filamento
+# Nuum Lab · Control de Filamento
 
 **Gestiona tu inventario de filamentos, controla el consumo y conecta tu impresora Bambu Lab con AMS.**
 
