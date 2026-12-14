@@ -151,6 +151,8 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
       const st = await window.api.getPrinterState()
       setAms(st)
       setLoaded(true)
+      // Actualiza el catálogo sin retrasar la apertura de la aplicación.
+      void window.api.syncCatalog(false).then(async () => setCatalog(await window.api.getCatalog())).catch((error) => console.warn('No se pudo sincronizar el catálogo:', error))
       if (!d.settings?.tourDone) setTourOpen(true)
     })()
     const off = window.api.onAmsState(setAms)
