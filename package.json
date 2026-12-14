@@ -3,7 +3,7 @@
   "version": "0.0.2",
   "description": "Gestión de inventario y seguimiento del consumo de filamento para impresoras Bambu Lab y AMS",
   "main": "./out/main/index.js",
-  "author": "Batuhan Yiğit",
+  "author": "Nuum Lab",
   "license": "MIT",
   "repository": {
     "type": "git",
