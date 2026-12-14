@@ -58,19 +58,21 @@ function materialType(value: unknown): string {
   const obj = record(value)
   return obj ? (firstString(obj, ['name', 'type', 'id']) ?? 'OTHER').toUpperCase() : 'OTHER'
 }
-function tempFor(type: string, filament: Record<string, any>, material: Record<string, any>): TempProfile {
+function tempFor(type: string, filament: Record<string, any>, material: Record<string, any>): { profile: TempProfile; source: 'database' | 'generic' } {
   const settings = record(filament.slicer_settings) ?? {}
   const bambu = record(settings.bambustudio) ?? record(settings.generic) ?? {}
   const defaults = record(material.default_slicer_settings) ?? {}
   const generic = record(defaults.generic) ?? {}
   const nozzle = Number(bambu.nozzle_temp ?? generic.nozzle_temp)
   const bed = Number(bambu.bed_temp ?? generic.bed_temp)
+  const hasDatabaseTemps = (Number.isFinite(nozzle) && nozzle > 0) || (Number.isFinite(bed) && bed > 0)
   const base = DEFAULT_TEMP[type] ?? { nozzleMin: 200, nozzleMax: 240, bedMin: 50, bedMax: 80 }
-  return {
+  const profile: TempProfile = {
     ...base,
     ...(Number.isFinite(nozzle) && nozzle > 0 ? { nozzleMin: nozzle - 5, nozzleMax: nozzle + 5 } : {}),
     ...(Number.isFinite(bed) && bed > 0 ? { bedMin: Math.max(0, bed - 5), bedMax: bed + 5 } : {})
   }
+  return { profile, source: hasDatabaseTemps ? 'database' : 'generic' }
 }
 function findFilaments(node: unknown, found: Record<string, any>[] = [], seen = new Set<object>()): Record<string, any>[] {
   const obj = record(node)
@@ -135,10 +137,12 @@ function normalizeDataset(payload: unknown): CatalogBrand[] {
         if (!colors.length) continue
         const productName = firstString(filament, ['name', 'product_name', 'line', 'title']) ??
           firstString(material, ['product_name', 'name']) ?? type
+        const temperature = tempFor(type, filament, material)
         materials.push({
           material: productName,
           type,
-          temp: tempFor(type, filament, material),
+          temp: temperature.profile,
+          tempSource: temperature.source,
           defaultNetWeight: 1000,
           colors
         })
