@@ -166,6 +166,7 @@ function SpoolCard({
   onEdit: () => void
   onUse: () => void
   onOpen: () => void
+  onHistory: () => void
 }): React.JSX.Element {
   const { deleteSpool, updateSpool } = useData()
   const { t } = useI18n()
