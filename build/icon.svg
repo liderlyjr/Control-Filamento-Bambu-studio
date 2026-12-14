@@ -1,43 +1,7 @@
 <svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1b2a22"/>
-      <stop offset="0.55" stop-color="#0f1413"/>
-      <stop offset="1" stop-color="#0b0d0e"/>
-    </linearGradient>
-    <linearGradient id="disc" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#1ed368"/>
-      <stop offset="1" stop-color="#008f37"/>
-    </linearGradient>
-    <radialGradient id="sheen" cx="0.35" cy="0.3" r="0.8">
-      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/>
-      <stop offset="0.4" stop-color="#ffffff" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-
-  <!-- background -->
-  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="#2c3336" stroke-width="3"/>
-
-  <!-- filament strand feeding out -->
-  <path d="M256 256 C 360 300, 392 360, 360 416" fill="none" stroke="#ffb703" stroke-width="14" stroke-linecap="round"/>
-  <circle cx="360" cy="420" r="13" fill="#ffb703"/>
-
-  <!-- spool side disc -->
-  <circle cx="256" cy="256" r="168" fill="url(#disc)"/>
-  <circle cx="256" cy="256" r="168" fill="url(#sheen)"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#0a3d1d" stroke-width="6" opacity="0.5"/>
-
-  <!-- wound filament rings -->
-  <g fill="none" stroke="#0a3d1d" stroke-opacity="0.28" stroke-width="3">
-    <circle cx="256" cy="256" r="150"/>
-    <circle cx="256" cy="256" r="134"/>
-    <circle cx="256" cy="256" r="118"/>
-    <circle cx="256" cy="256" r="102"/>
-  </g>
-
-  <!-- hub -->
-  <circle cx="256" cy="256" r="74" fill="#0f1413"/>
-  <circle cx="256" cy="256" r="74" fill="none" stroke="#1ed368" stroke-width="8"/>
-  <circle cx="256" cy="256" r="30" fill="#0b0d0e" stroke="#2c3336" stroke-width="5"/>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#14251d"/><stop offset="1" stop-color="#080c0a"/></linearGradient><linearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a7f3c5"/><stop offset="1" stop-color="#27c978"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/><rect x="7" y="7" width="498" height="498" rx="105" fill="none" stroke="#315440" stroke-width="5"/>
+<path d="M118 354V158h53l170 132V158h53v196h-49L171 218v136z" fill="url(#mint)"/>
+<path d="M116 392h280" stroke="#5b8b6c" stroke-width="8" stroke-linecap="round" opacity=".65"/>
+<circle cx="396" cy="116" r="13" fill="#a7f3c5"/><circle cx="116" cy="116" r="7" fill="#a7f3c5" opacity=".5"/>
 </svg>
