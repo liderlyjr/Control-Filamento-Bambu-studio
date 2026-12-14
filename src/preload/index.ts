@@ -70,6 +70,7 @@ const api = {
     ipcRenderer.invoke('mw:searchBrowser', keyword, scrolls),
 
   openDataFolder: (): Promise<boolean> => ipcRenderer.invoke('app:openDataFolder'),
+  checkForUpdates: (): Promise<void> => ipcRenderer.invoke('app:checkUpdates'),
 
   onAmsState: (cb: (state: AmsState) => void): (() => void) => {
     const handler = (_e: unknown, state: AmsState): void => cb(state)
