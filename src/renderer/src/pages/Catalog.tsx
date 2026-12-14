@@ -17,7 +17,13 @@ export function Catalog(): React.JSX.Element {
   const [syncStatus, setSyncStatus] = useState<CatalogSyncStatus | null>(null)
   const [syncing, setSyncing] = useState(false)
 
-  React.useEffect(() => { window.api.getCatalogStatus().then(setSyncStatus) }, [])
+  React.useEffect(() => {
+    window.api.getCatalogStatus().then(setSyncStatus)
+    const off = window.api.onCatalogUpdated(async () => {
+      setSyncStatus(await window.api.getCatalogStatus())
+    })
+    return off
+  }, [])
 
   const syncCatalog = async (): Promise<void> => {
     setSyncing(true)
@@ -73,7 +79,8 @@ export function Catalog(): React.JSX.Element {
       <div className="card p-4 flex items-center gap-4 flex-wrap">
         <div className="w-10 h-10 rounded-xl bg-bambu/10 flex items-center justify-center text-bambu"><Database size={20} /></div>
         <div className="flex-1 min-w-48">
-          <div className="font-medium text-sm">Open Filament Database</div>
+          <div className="font-medium text-sm"><a href="https://openfilamentdatabase.org" target="_blank" rel="noreferrer" className="hover:text-bambu underline underline-offset-2">Open Filament Database</a></div>
+          <div className="text-[11px] text-gray-500 mt-1">{t('cat.attribution')}</div>
           <div className="text-xs text-gray-500 mt-1">
             {syncStatus ? t('cat.stats', { brands: syncStatus.brandCount, materials: syncStatus.materialCount, colors: syncStatus.colorCount }) : t('cat.source')}
             {syncStatus?.syncedAt ? ' · ' + t('cat.updated', { date: new Date(syncStatus.syncedAt).toLocaleString() }) : ''}
@@ -82,7 +89,7 @@ export function Catalog(): React.JSX.Element {
         </div>
         <button className="btn-primary" onClick={syncCatalog} disabled={syncing}>
           <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
-          {syncing ? 'Actualizando…' : 'Actualizar catálogo'}
+          {syncing ? t('cat.syncing') : t('cat.sync')}
         </button>
       </div>
       <div className="flex items-center gap-3">
