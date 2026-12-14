@@ -2,6 +2,8 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import type {
   AppData,
   CatalogBrand,
+  CatalogColor,
+  CatalogMaterial,
   AmsState,
   Spool,
   PrintLogEntry,
@@ -28,6 +30,7 @@ interface DataContextValue {
   importedCloudIds: Set<string>
   updateSettings: (patch: Partial<AppSettings>) => void
   addCustomBrand: (b: CatalogBrand) => void
+  addCatalogColor: (brand: CatalogBrand, material: CatalogMaterial, color: CatalogColor) => void
   reloadCatalog: () => void
   tourOpen: boolean
   startTour: () => void
@@ -317,6 +320,27 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
     setTimeout(reloadCatalog, 50)
   }
 
+  const addCatalogColor: DataContextValue['addCatalogColor'] = (brand, material, color) => {
+    setData((p) => {
+      const customCatalog = [...(p.customCatalog ?? [])]
+      let customBrand = customCatalog.find((item) => item.id === brand.id)
+      if (!customBrand) {
+        customBrand = { id: brand.id, brand: brand.brand, region: brand.region, website: brand.website, materials: [] }
+        customCatalog.push(customBrand)
+      }
+      let customMaterial = customBrand.materials.find((item) => item.material === material.material)
+      if (!customMaterial) {
+        customMaterial = { ...material, colors: [] }
+        customBrand.materials.push(customMaterial)
+      }
+      if (!customMaterial.colors.some((item) => item.name.toLowerCase() === color.name.toLowerCase() && item.hex.toLowerCase() === color.hex.toLowerCase())) {
+        customMaterial.colors.push(color)
+      }
+      return { ...p, customCatalog }
+    })
+    setTimeout(reloadCatalog, 50)
+  }
+
   const startTour = (): void => setTourOpen(true)
   const endTour = (): void => {
     setTourOpen(false)
@@ -339,6 +363,7 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
     importedCloudIds: new Set(data.printLog.filter((e) => e.cloudId).map((e) => e.cloudId!)),
     updateSettings,
     addCustomBrand,
+    addCatalogColor,
     reloadCatalog,
     tourOpen,
     startTour,
