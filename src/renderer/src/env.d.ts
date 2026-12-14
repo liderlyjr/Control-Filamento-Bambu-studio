@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import type {
   AppData,
+  SyncStatus,
   CatalogBrand,
   CatalogSyncStatus,
   AmsState,
@@ -34,6 +35,10 @@ export interface RendererApi {
   getCatalogStatus: () => Promise<CatalogSyncStatus>
   syncCatalog: (force?: boolean) => Promise<CatalogSyncStatus>
   onCatalogUpdated: (cb: () => void) => () => void
+  onDataChanged: (cb: (data: AppData) => void) => () => void
+  getSyncStatus: () => Promise<SyncStatus>
+  chooseSyncFolder: () => Promise<SyncStatus>
+  disableSync: () => Promise<SyncStatus>
   getStudioProfiles: (path?: string) => Promise<StudioProfile[]>
   getStudioAutoPath: () => Promise<string | null>
   pickStudioPath: () => Promise<string | null>

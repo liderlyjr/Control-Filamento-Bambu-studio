@@ -302,3 +302,11 @@ export interface AppData {
   /** Kullanıcının eklediği özel katalog markaları */
   customCatalog: CatalogBrand[]
 }
+
+/** Estado de la sincronización del inventario entre PCs (carpeta compartida). */
+export interface SyncStatus {
+  folder?: string
+  file?: string
+  lastSync?: string
+  error?: string
+}

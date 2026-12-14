@@ -19,6 +19,7 @@
     "shots": "electron-vite build && cross-env SHOTS=1 electron .",
     "check:catalog": "node scripts/check-catalog.mjs",
     "audit:catalog": "node scripts/audit-catalog.mjs",
+    "check:sync": "node scripts/check-sync.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
