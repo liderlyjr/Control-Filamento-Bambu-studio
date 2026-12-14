@@ -78,10 +78,10 @@ function findFilaments(node: unknown, found: Record<string, any>[] = [], seen = 
   const obj = record(node)
   if (!obj || seen.has(obj)) return found
   seen.add(obj)
-  const variants = obj.variants
+  const variants = obj.variants ?? obj.colors ?? obj.colours
   if (variants && (Array.isArray(variants) || record(variants))) found.push(obj)
   for (const [key, value] of Object.entries(obj)) {
-    if (key === 'variants' || key === 'sizes' || key === 'purchase_links') continue
+    if (['variants', 'colors', 'colours', 'sizes', 'purchase_links', 'logo'].includes(key)) continue
     if (Array.isArray(value)) for (const child of value) findFilaments(child, found, seen)
     else if (record(value)) findFilaments(value, found, seen)
   }
@@ -89,17 +89,17 @@ function findFilaments(node: unknown, found: Record<string, any>[] = [], seen = 
 }
 function extractColors(filament: Record<string, any>): CatalogColor[] {
   const colors: CatalogColor[] = []
-  for (const variantValue of list(filament.variants)) {
+  const variantSource = filament.variants ?? filament.colors ?? filament.colours
+  for (const variantValue of list(variantSource)) {
     const variant = record(variantValue)
     if (!variant) continue
-    const name = firstString(variant, ['name', 'color_name', 'label']) ?? 'Unnamed color'
-    const rawHex = variant.color_hex ?? variant.hex ?? variant.hex_color
+    const name = firstString(variant, ['name', 'color_name', 'colour_name', 'label', 'id']) ?? 'Unnamed color'
+    const rawHex = variant.color_hex ?? variant.hex ?? variant.hex_color ?? variant.color ?? variant.colour
     const hexes = Array.isArray(rawHex) ? rawHex : [rawHex]
     const hex = hexes.map(validHex).find(Boolean)
     if (!hex) continue
     const color: CatalogColor = {
-      name,
-      hex,
+      name, hex,
       ...(firstString(variant, ['id', 'code', 'sku']) ? { code: firstString(variant, ['id', 'code', 'sku']) } : {}),
       source: 'Open Filament Database'
     }
@@ -109,8 +109,7 @@ function extractColors(filament: Record<string, any>): CatalogColor[] {
 }
 function normalizeDataset(payload: unknown): CatalogBrand[] {
   const root = record(payload)
-  const rootBrands = root?.brands
-  const candidates = list(rootBrands ?? payload)
+  const candidates = list(root?.brands ?? (root?.brand ? [payload] : payload))
   const brands: CatalogBrand[] = []
   const seen = new Set<string>()
   for (const candidateValue of candidates) {
@@ -118,39 +117,31 @@ function normalizeDataset(payload: unknown): CatalogBrand[] {
     if (!candidate) continue
     const nestedBrand = record(candidate.brand)
     const source = nestedBrand ?? candidate
-    const materialsValue = source.materials ?? candidate.materials
-    if (!materialsValue) continue
+    const materialsValue = candidate.materials ?? source.materials ?? record(candidate.data)?.materials
     const brandName = firstString(source, ['name', 'brand', 'title']) ?? firstString(candidate, ['name', 'brand', 'title'])
-    if (!brandName) continue
+    if (!brandName || !materialsValue) continue
     const slug = firstString(source, ['slug', 'id', 'uuid']) ?? firstString(candidate, ['slug', 'id', 'uuid']) ?? brandName.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     if (seen.has(slug)) continue
     seen.add(slug)
     const materials: CatalogMaterial[] = []
     for (const materialValue of list(materialsValue)) {
-      const material = record(materialValue)
-      if (!material) continue
-      const type = materialType(material.material ?? material.type ?? material.material_type ?? material.name)
-      const filaments = findFilaments(material)
-      const usable = filaments.length ? filaments : [material]
+      const materialRecord = record(materialValue)
+      if (!materialRecord) continue
+      const materialMeta = record(materialRecord.material)
+      const type = materialType(materialMeta?.material ?? materialMeta?.name ?? materialRecord.material ?? materialRecord.type ?? materialRecord.material_type ?? materialRecord.name)
+      const filamentNodes = findFilaments(materialRecord)
+      const usable = filamentNodes.length ? filamentNodes : [materialRecord]
       for (const filament of usable) {
         const colors = extractColors(filament)
         if (!colors.length) continue
         const productName = firstString(filament, ['name', 'product_name', 'line', 'title']) ??
-          firstString(material, ['product_name', 'name']) ?? type
-        const temperature = tempFor(type, filament, material)
-        materials.push({
-          material: productName,
-          type,
-          temp: temperature.profile,
-          tempSource: temperature.source,
-          defaultNetWeight: 1000,
-          colors
-        })
+          firstString(materialRecord, ['product_name', 'name']) ?? type
+        const temperature = tempFor(type, filament, materialRecord)
+        materials.push({ material: productName, type, temp: temperature.profile, tempSource: temperature.source, defaultNetWeight: 1000, colors })
       }
     }
     const uniqueMaterials = materials.filter((item, index, all) =>
-      all.findIndex((other) => other.material.toLowerCase() === item.material.toLowerCase() &&
-        other.type.toLowerCase() === item.type.toLowerCase()) === index
+      all.findIndex((other) => other.material.toLowerCase() === item.material.toLowerCase() && other.type.toLowerCase() === item.type.toLowerCase()) === index
     )
     if (!uniqueMaterials.length) continue
     brands.push({
