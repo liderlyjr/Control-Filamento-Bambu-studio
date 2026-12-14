@@ -78,10 +78,13 @@ function findFilaments(node: unknown, found: Record<string, any>[] = [], seen = 
   const obj = record(node)
   if (!obj || seen.has(obj)) return found
   seen.add(obj)
+  // OFD v1 uses the hierarchy brand -> materials -> filaments -> variants.
+  // Filament entities are identified by their own variants collection, while
+  // material entities may also contain a nested "filaments" collection.
   const variants = obj.variants ?? obj.colors ?? obj.colours
   if (variants && (Array.isArray(variants) || record(variants))) found.push(obj)
   for (const [key, value] of Object.entries(obj)) {
-    if (['variants', 'colors', 'colours', 'sizes', 'purchase_links', 'logo'].includes(key)) continue
+    if (['variants', 'colors', 'colours', 'sizes', 'purchase_links', 'logo', 'stores'].includes(key)) continue
     if (Array.isArray(value)) for (const child of value) findFilaments(child, found, seen)
     else if (record(value)) findFilaments(value, found, seen)
   }
