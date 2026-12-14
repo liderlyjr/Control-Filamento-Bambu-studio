@@ -10,7 +10,7 @@ export function PrintLog(): React.JSX.Element {
   const { data, addPrintLog, updatePrintLog, deletePrintLog, applyCloudImport, clearCloudLog, importedCloudIds, updateSettings } =
     useData()
   const { t, lang } = useI18n()
-  const locale = lang === 'tr' ? 'tr-TR' : 'en-US'
+  const locale = lang === 'es' ? 'es-ES' : 'en-US'
 
   const [open, setOpen] = useState(false)
   const [spoolId, setSpoolId] = useState('')
