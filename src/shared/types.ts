@@ -158,6 +158,10 @@ export interface AppSettings {
   rfidEnabled?: boolean
   /** Bambu Cloud (geçmiş baskılar için) */
   cloud?: CloudSettings
+  /** Al iniciar, importar automáticamente las nuevas impresiones Cloud sin preguntar */
+  cloudHistoryAutoImport?: boolean
+  /** IDs descartados desde el aviso de inicio para no volver a preguntar por ellos */
+  cloudHistoryIgnoredIds?: string[]
   /** Arayüz dili */
   lang?: 'tr' | 'en' | 'es'
   /** İlk açılış turu tamamlandı/atlandı mı */
