@@ -7,7 +7,7 @@ type Dict = Record<string, string>
 
 // Tüm arayüz metinleri. Anahtarlar alan-öneki ile gruplanmıştır.
 const TR: Dict = {
-  'app.title': 'Control Filamento',
+  'app.title': 'Control Filamento BambuStudio',
   'app.subtitle': 'NUUM LAB · Bambu Lab AMS',
   'app.loading': 'Yükleniyor…',
   'app.poweredBy': 'NUUM LAB',
@@ -290,7 +290,7 @@ const TR: Dict = {
 }
 
 const EN: Dict = {
-  'app.title': 'Control Filamento',
+  'app.title': 'Control Filamento BambuStudio',
   'app.subtitle': 'NUUM LAB · Bambu Lab AMS',
   'app.loading': 'Loading…',
   'app.poweredBy': 'NUUM LAB',
