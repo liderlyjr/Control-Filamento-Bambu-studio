@@ -342,9 +342,11 @@ function findMatchingMaterial(brand: CatalogBrand, incoming: CatalogMaterial): C
     if (keyOf(m.type) !== keyOf(incoming.type)) continue
     // Solo entre fuentes distintas: dentro de una misma fuente, nombres distintos son gamas distintas.
     if (incomingSources.some((s) => m.sources?.includes(s))) continue
-    // Una gama con calificativo (Silk, Glow, Sparkle…) solo se une a otra que también lo tenga.
+    // Una gama con calificativo (Silk, Glow, Matte…) solo se une a otra con el mismo calificativo.
     const targetWords = new Set(words(m.material))
-    if (words(incoming.material).some((w) => QUALIFIERS.has(w) && !targetWords.has(w))) continue
+    const incomingWords = new Set(words(incoming.material))
+    if ([...incomingWords].some((w) => QUALIFIERS.has(w) && !targetWords.has(w))) continue
+    if ([...targetWords].some((w) => QUALIFIERS.has(w) && !incomingWords.has(w))) continue
     const overlap = m.colors.filter((c) => incomingKeys.has(colorKey(c) + c.hex)).length
     if (overlap > bestOverlap) { best = m; bestOverlap = overlap }
   }
