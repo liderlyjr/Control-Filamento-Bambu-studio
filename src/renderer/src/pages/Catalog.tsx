@@ -135,6 +135,7 @@ export function Catalog(): React.JSX.Element {
                       return (
                         <button
                           key={col.name + col.hex}
+                          title={col.source ? col.name + " · " + col.source : col.name}
                           onClick={() => quickAdd(brand.brand, m, col)}
                           className={`group relative rounded-lg transition-transform hover:scale-110 hover:z-20 ${
                             isAdded ? 'animate-pop' : ''
