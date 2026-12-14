@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Versión a publicar (ej. v0.0.1)'
+        description: 'Versión a publicar (ej. v0.0.2)'
         required: true
-        default: 'v0.0.1'
+        default: 'v0.0.2'
   push:
     tags:
       - 'v*'
