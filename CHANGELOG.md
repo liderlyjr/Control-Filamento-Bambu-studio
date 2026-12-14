@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.0.5] - 2026-12-14
+
+### Añadido
+- Nueva imagen Nuum Lab: tema beige cálido con vino y coral.
+- Inventario rediseñado: carrete gris claro con el filamento restante en su color, bolsa de vacío en las bobinas precintadas, gramos, total y porcentaje, temperaturas de boquilla y cama, ventilador y secado, y botones para usar, abrir, cargar en el AMS, precintar, ver el historial, editar y eliminar.
+- Ranuras libres del AMS: se puede arrastrar una bobina hasta ellas.
+- Catálogo: desplegable de marcas, buscador con sugerencias y filtro por material.
+- Al importar impresiones de Bambu Cloud, si un filamento no está en el inventario la app pregunta si quieres añadirlo.
+- `npm run audit:catalog`: auditoría del catálogo con datos reales de las dos fuentes.
+
+### Corregido
+- Si una fuente devuelve datos incompletos, se conserva la copia guardada.
+- Ya no salen colores repetidos cuando una fuente pone el acabado delante del nombre («Matte Almond Yellow»).
+- Gamas con acabado distinto (Glow, Sparkle, Silk, Matte…) ya no se mezclan.
+- «eSUN 3D» y «eSun» son la misma marca.
+- Un filamento que no está en el inventario ya no se descuenta de otra bobina parecida.
+
 ## [0.0.4] - 2026-12-14
 
 ### Añadido
