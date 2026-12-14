@@ -133,6 +133,7 @@ const TR: Dict = {
 
   'cat.search': 'Katalogda ara…',
   'cat.source': 'Canlı katalog · Open Filament Database',
+  'cat.attribution': 'MIT lisansı · Topluluk katkılarına açık',
   'cat.sync': 'Kataloğu güncelle',
   'cat.syncing': 'Güncelleniyor…',
   'cat.stats': '{brands} marka · {materials} ürün grubu · {colors} renk',
@@ -422,6 +423,7 @@ const EN: Dict = {
 
   'cat.search': 'Search the catalog…',
   'cat.source': 'Live catalog · Open Filament Database',
+  'cat.attribution': 'MIT licensed · Community contributions welcome',
   'cat.sync': 'Update catalog',
   'cat.syncing': 'Updating…',
   'cat.stats': '{brands} brands · {materials} product lines · {colors} colors',
@@ -702,6 +704,7 @@ const ES: Dict = {
   "inv.remaining": "restantes",
   "cat.search": "Buscar en el catálogo…",
   "cat.source": "Catálogo en directo · Open Filament Database",
+  "cat.attribution": "Datos con licencia MIT · Se aceptan aportaciones de la comunidad",
   "cat.sync": "Actualizar catálogo",
   "cat.syncing": "Actualizando…",
   "cat.stats": "{brands} marcas · {materials} gamas · {colors} colores",
