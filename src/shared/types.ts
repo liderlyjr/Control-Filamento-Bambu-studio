@@ -20,6 +20,8 @@ export interface CatalogColor {
   code?: string
   /** İndirilmiş örnek görsel (resources/swatches altında) */
   image?: string
+  /** Procedencia del color: catálogo comunitario o entrada manual. */
+  source?: string
 }
 
 export interface CatalogMaterial {
@@ -31,6 +33,17 @@ export interface CatalogMaterial {
   /** Genelde dolu net ağırlık (g) */
   defaultNetWeight: number
   colors: CatalogColor[]
+}
+
+export interface CatalogSyncStatus {
+  source: string
+  version?: string
+  syncedAt?: string
+  brandCount: number
+  materialCount: number
+  colorCount: number
+  state: 'cached' | 'updated' | 'offline' | 'empty' | 'syncing'
+  message?: string
 }
 
 export interface CatalogBrand {
