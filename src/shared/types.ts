@@ -30,6 +30,8 @@ export interface CatalogMaterial {
   /** Genel tür: PLA / PETG / ABS / ASA / TPU / PA / PC / Support */
   type: string
   temp: TempProfile
+  /** Si los rangos proceden de datos de perfil o de valores genéricos por material. */
+  tempSource?: 'database' | 'generic'
   /** Genelde dolu net ağırlık (g) */
   defaultNetWeight: number
   colors: CatalogColor[]
