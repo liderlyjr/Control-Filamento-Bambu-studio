@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.0.3] - 2026-12-14
+
+### Changed
+- Rebranded the application interface and desktop metadata as Nuum Lab · Control de Filamento.
+- Removed the previous creator's name from visible application titles, update messages and About dialog.
+- Updated Windows installer and portable executable names for Nuum Lab.
+- Updated the application identifier to the Nuum Lab namespace while keeping the existing local data folder name for compatibility.
+- Set the release workflow default to v0.0.3.
+
+### Preserved
+- Existing inventory, print history, settings, AMS and Bambu Cloud functionality.
+- Required third-party MIT copyright and license notices.
+
+
 All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/) and this project adheres to
 [Semantic Versioning](https://semver.org/).
