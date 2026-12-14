@@ -9,7 +9,8 @@ import { discoverPrinters } from './discover'
 import { cloudLogin, cloudLoginCode, cloudTasks, cloudUid, cloudDevices } from './cloud'
 import { mwSearch, mwColors, mwSearchBrowser } from './makerworld'
 import { SEED_CATALOG } from '../shared/catalog'
-import type { AppData, CloudTask, PrintLogEntry, PrinterSettings, Spool } from '../shared/types'
+import { getRemoteCatalog, getRemoteCatalogStatus, syncRemoteCatalog } from './remote-catalog'
+import type { AppData, CatalogBrand, CloudTask, PrintLogEntry, PrinterSettings, Spool } from '../shared/types'
 
 let mainWindow: BrowserWindow | null = null
 let updateCheckInProgress = false
@@ -254,32 +255,32 @@ function registerIpc(): void {
 
   ipcMain.handle('catalog:get', () => {
     const data = loadData()
-    // Merge custom colors/materials into built-in brands instead of creating duplicate brands.
-    const merged = new Map(SEED_CATALOG.map((brand) => [
-      brand.id,
-      { ...brand, materials: brand.materials.map((material) => ({ ...material, colors: [...material.colors] })) }
-    ]))
-    for (const customBrand of data.customCatalog ?? []) {
-      const existing = merged.get(customBrand.id)
-      if (!existing) {
-        merged.set(customBrand.id, customBrand)
-        continue
+    // El catálogo comunitario amplía el catálogo semilla; los colores propios siempre se conservan.
+    const merged = new Map<string, CatalogBrand>()
+    const addBrand = (brand: CatalogBrand): void => {
+      const key = brand.id || brand.brand.trim().toLowerCase()
+      const nameKey = brand.brand.trim().toLowerCase()
+      const existingEntry = [...merged.entries()].find(([id, value]) => id === key || value.brand.trim().toLowerCase() === nameKey)
+      if (!existingEntry) {
+        merged.set(key, { ...brand, materials: brand.materials.map((material) => ({ ...material, colors: [...material.colors] })) })
+        return
       }
-      for (const customMaterial of customBrand.materials) {
-        const material = existing.materials.find((item) => item.material === customMaterial.material)
-        if (!material) {
-          existing.materials.push(customMaterial)
-          continue
-        }
-        for (const color of customMaterial.colors) {
-          if (!material.colors.some((item) => item.name.toLowerCase() === color.name.toLowerCase() && item.hex.toLowerCase() === color.hex.toLowerCase())) {
-            material.colors.push(color)
-          }
+      const existing = existingEntry[1]
+      for (const incoming of brand.materials) {
+        const material = existing.materials.find((item) => item.material.trim().toLowerCase() === incoming.material.trim().toLowerCase() && item.type.trim().toLowerCase() === incoming.type.trim().toLowerCase())
+        if (!material) { existing.materials.push({ ...incoming, colors: [...incoming.colors] }); continue }
+        for (const color of incoming.colors) {
+          if (!material.colors.some((item) => item.name.toLowerCase() === color.name.toLowerCase() && item.hex.toLowerCase() === color.hex.toLowerCase())) material.colors.push(color)
         }
       }
     }
-    return [...merged.values()]
+    for (const brand of SEED_CATALOG) addBrand(brand)
+    for (const brand of getRemoteCatalog()) addBrand(brand)
+    for (const brand of data.customCatalog ?? []) addBrand(brand)
+    return [...merged.values()].sort((a, b) => a.brand.localeCompare(b.brand))
   })
+  ipcMain.handle('catalog:getStatus', () => getRemoteCatalogStatus())
+  ipcMain.handle('catalog:sync', (_e, force = false) => syncRemoteCatalog(Boolean(force)))
 
   ipcMain.handle('studio:getProfiles', (_e, path?: string) => {
     return readStudioProfiles(path)
@@ -401,6 +402,11 @@ app.whenReady().then(() => {
 
   // Actualiza el historial de Bambu Cloud en cada inicio, sin bloquear la apertura.
   setTimeout(() => { void syncCloudHistoryOnStartup() }, 1800)
+
+  // Sincroniza el catálogo global en segundo plano; si no hay red se conserva la caché local.
+  setTimeout(() => { void syncRemoteCatalog().then((status) => {
+    if (status.state === 'updated' && mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('catalog:updated')
+  }) }, 900)
 
   // Busca nuevas versiones automáticamente al iniciar, sin bloquear la apertura.
   setTimeout(() => { void checkForAppUpdates() }, 5000)
