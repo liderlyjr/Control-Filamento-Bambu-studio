@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react'
 import { Search, Plus, Globe, Check, RefreshCw, Database, X, ChevronDown } from 'lucide-react'
 import { useData } from '../state'
+import { splitPinned, recentBrandNames } from '../../../shared/brands'
 import { TempBadges, SwatchLabel } from '../components/bits'
 import { useToast } from '../components/Toast'
 import { useI18n } from '../i18n'
@@ -35,7 +36,7 @@ function ProviderCard({ p }: { p: CatalogProviderStatus }): React.JSX.Element {
 }
 
 export function Catalog(): React.JSX.Element {
-  const { catalog, addSpool, reloadCatalog } = useData()
+  const { catalog, addSpool, reloadCatalog, data } = useData()
   const { notify } = useToast()
   const { t } = useI18n()
   const [q, setQ] = useState('')
@@ -68,7 +69,9 @@ export function Catalog(): React.JSX.Element {
     } finally { setSyncing(false) }
   }
 
-  const brands = useMemo(() => catalog, [catalog])
+  const brandGroups = useMemo(() => splitPinned(catalog, recentBrandNames(data.spools)), [catalog, data.spools])
+  // Las 5 marcas más conocidas primero; luego el resto por orden alfabético.
+  const brands = useMemo(() => [...brandGroups.pinned, ...brandGroups.recent, ...brandGroups.rest], [brandGroups])
   const types = useMemo(() => {
     const m = new Map<string, number>()
     for (const b of catalog) for (const mat of b.materials) m.set(mat.type, (m.get(mat.type) ?? 0) + 1)
@@ -145,9 +148,17 @@ export function Catalog(): React.JSX.Element {
             title={t('cat.brand')}
           >
             <option value="__all__">{t('cat.allBrands', { n: brands.length })}</option>
-            {brands.map((b) => (
-              <option key={b.id} value={b.id}>{b.brand} ({b.materials.length})</option>
-            ))}
+            <optgroup label={t('spool.pinnedBrands')}>
+              {brandGroups.pinned.map((b) => <option key={b.id} value={b.id}>★ {b.brand} ({b.materials.length})</option>)}
+            </optgroup>
+            {brandGroups.recent.length > 0 && (
+              <optgroup label={t('spool.recentBrands')}>
+                {brandGroups.recent.map((b) => <option key={b.id} value={b.id}>↻ {b.brand} ({b.materials.length})</option>)}
+              </optgroup>
+            )}
+            <optgroup label={t('spool.allBrands')}>
+              {brandGroups.rest.map((b) => <option key={b.id} value={b.id}>{b.brand} ({b.materials.length})</option>)}
+            </optgroup>
           </select>
           <ChevronDown size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
         </div>

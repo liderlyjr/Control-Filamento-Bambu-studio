@@ -307,6 +307,8 @@ export interface AppData {
 export interface SyncStatus {
   folder?: string
   file?: string
+  /** Usuario de Bambu cuya subcarpeta se usa (sin sesión: archivo en la raíz). */
+  user?: string
   lastSync?: string
   error?: string
 }

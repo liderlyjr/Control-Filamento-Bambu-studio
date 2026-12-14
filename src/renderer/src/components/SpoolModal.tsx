@@ -3,6 +3,7 @@ import { Modal } from './Modal'
 import { ColorSwatch } from './bits'
 import { needsBorder } from '../lib/ui'
 import { useData } from '../state'
+import { splitPinned, recentBrandNames } from '../../../shared/brands'
 import { useI18n } from '../i18n'
 import type { Spool, TempProfile } from '../../../shared/types'
 
@@ -20,6 +21,7 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
   const rfidOn = data.settings.rfidEnabled !== false
 
   const [brand, setBrand] = useState('')
+  const brandGroups = useMemo(() => splitPinned(catalog, recentBrandNames(data.spools)), [catalog, data.spools])
   const [material, setMaterial] = useState('')
   const [type, setType] = useState('PLA')
   const [colorName, setColorName] = useState('')
@@ -49,7 +51,7 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
       setNotes(editing.notes ?? '')
       setTemp(editing.temp)
     } else {
-      const b = catalog[0]
+      const b = brandGroups.pinned[0] ?? catalog[0]
       setBrand(b?.brand ?? '')
       const m = b?.materials[0]
       setMaterial(m?.material ?? '')
@@ -167,11 +169,25 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
         <div>
           <label className="label">{t('spool.brand')}</label>
           <select className="input" value={brand} onChange={(e) => onBrandChange(e.target.value)}>
-            {catalog.map((b) => (
-              <option key={b.id} value={b.brand}>
-                {b.brand} {b.region === 'Türkiye' ? '🇹🇷' : ''}
-              </option>
-            ))}
+            <optgroup label={t('spool.pinnedBrands')}>
+              {brandGroups.pinned.map((b) => (
+                <option key={b.id} value={b.brand}>★ {b.brand}</option>
+              ))}
+            </optgroup>
+            {brandGroups.recent.length > 0 && (
+              <optgroup label={t('spool.recentBrands')}>
+                {brandGroups.recent.map((b) => (
+                  <option key={b.id} value={b.brand}>↻ {b.brand}</option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label={t('spool.allBrands')}>
+              {brandGroups.rest.map((b) => (
+                <option key={b.id} value={b.brand}>
+                  {b.brand} {b.region === 'Türkiye' ? '🇹🇷' : ''}
+                </option>
+              ))}
+            </optgroup>
             <option value={CUSTOM}>{t('spool.customBrand')}</option>
           </select>
           {isCustomBrand && (

@@ -6,7 +6,8 @@ import type { AppData, AppSettings, CatalogBrand } from './types'
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /** Ajustes que dependen de cada PC y nunca se comparten. */
-export const LOCAL_SETTINGS: (keyof AppSettings)[] = ['studioPath']
+/** Cada PC tiene su ruta de Bambu Studio, su impresora y su sesión de Bambu (que decide la carpeta del usuario). */
+export const LOCAL_SETTINGS: (keyof AppSettings)[] = ['studioPath', 'printer', 'cloud']
 
 function mergeList<T>(
   key: (x: T) => string,
