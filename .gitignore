@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+.DS_Store
+*.log
+npm-debug.log*
+.vite/
+*.tsbuildinfo
+
+# Private local context for Claude (not for the public repo)
+CLAUDE.md
