@@ -45,7 +45,7 @@
   },
   "build": {
     "appId": "com.batuhanyigit.bambufilamentcontrol",
-    "productName": "Control Filamento BambuStudio",
+    "productName": "Nuum Lab - Control de Filamento",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -76,7 +76,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Control Filamento BambuStudio"
+      "shortcutName": "Nuum Lab - Control de Filamento"
     },
     "portable": {
       "artifactName": "Control-Filamento-BambuStudio-${version}-portable.exe"
@@ -88,5 +88,5 @@
       }
     ]
   },
-  "productName": "Control Filamento BambuStudio"
+  "productName": "Nuum Lab - Control de Filamento"
 }
