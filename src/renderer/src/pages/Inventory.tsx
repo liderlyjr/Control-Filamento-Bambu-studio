@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock } from 'lucide-react'
+import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History } from 'lucide-react'
 import { useData } from '../state'
 import { useI18n } from '../i18n'
 import { ColorSwatch, RemainingBar, TempBadges } from '../components/bits'
 import { isOpened, needsBorder, clampPct } from '../lib/ui'
 import { SpoolModal } from '../components/SpoolModal'
 import { Modal } from '../components/Modal'
-import type { Spool } from '../../../shared/types'
+import type { Spool, PrintLogEntry } from '../../../shared/types'
 
 function UsageModal({ spool, onClose }: { spool: Spool | null; onClose: () => void }): React.JSX.Element {
   const { addPrintLog } = useData()
@@ -76,11 +76,91 @@ function UsageModal({ spool, onClose }: { spool: Spool | null; onClose: () => vo
   )
 }
 
+
+function SpoolHistoryModal({
+  spool,
+  entries,
+  onClose
+}: {
+  spool: Spool | null
+  entries: PrintLogEntry[]
+  onClose: () => void
+}): React.JSX.Element {
+  const { lang } = useI18n()
+  const es = lang === 'es'
+  const tr = lang === 'tr'
+  const labels = {
+    title: es ? 'Consumo de este color' : tr ? 'Bu rengin tüketimi' : 'Color usage',
+    total: es ? 'Total gastado' : tr ? 'Toplam tüketim' : 'Total used',
+    pieces: es ? 'Piezas / trabajos' : tr ? 'Baskılar / işler' : 'Prints / jobs',
+    empty: es ? 'Todavía no hay piezas registradas con esta bobina.' : tr ? 'Bu makarada henüz baskı kaydı yok.' : 'No prints recorded for this spool yet.',
+    unnamed: es ? 'Pieza sin nombre' : tr ? 'İsimsiz baskı' : 'Unnamed print'
+  }
+  const rows = spool
+    ? entries.flatMap((entry) => {
+        if (entry.counted === false) return []
+        const deductions = entry.deductions?.filter((d) => d.spoolId === spool.id) ?? []
+        const grams = deductions.length
+          ? deductions.reduce((sum, d) => sum + d.grams, 0)
+          : entry.spoolId === spool.id ? entry.grams : 0
+        return grams > 0 ? [{ entry, grams }] : []
+      }).sort((a, b) => +new Date(b.entry.date) - +new Date(a.entry.date))
+    : []
+  const total = rows.reduce((sum, row) => sum + row.grams, 0)
+
+  return (
+    <Modal open={!!spool} onClose={onClose} title={labels.title}>
+      {spool && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-xl bg-ink-900/60 p-3">
+            <ColorSwatch hex={spool.colorHex} size={38} />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold">{spool.brand} {spool.material}</div>
+              <div className="text-xs text-gray-500">{spool.colorName} · {spool.type}</div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className="text-lg font-semibold text-bambu">{Math.round(total)} g</div>
+              <div className="text-[11px] text-gray-500">{labels.total}</div>
+            </div>
+          </div>
+          <div className="flex items-center justify-between text-xs text-gray-500">
+            <span>{labels.pieces}</span>
+            <span>{rows.length}</span>
+          </div>
+          {rows.length === 0 ? (
+            <p className="py-6 text-center text-sm text-gray-500">{labels.empty}</p>
+          ) : (
+            <div className="max-h-[48vh] overflow-y-auto divide-y divide-ink-700/50">
+              {rows.map(({ entry, grams }) => (
+                <div key={entry.id} className="flex items-center gap-3 py-3">
+                  {entry.imageUrl ? (
+                    <img src={entry.imageUrl} alt="" className="w-10 h-10 rounded-lg object-cover bg-ink-700 shrink-0" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-lg bg-ink-800 flex items-center justify-center shrink-0">
+                      <Package size={17} className="text-gray-600" />
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm truncate">{entry.taskName || labels.unnamed}</div>
+                    <div className="text-xs text-gray-500">{new Date(entry.date).toLocaleDateString(es ? 'es-ES' : tr ? 'tr-TR' : 'en-US')}</div>
+                  </div>
+                  <div className="text-sm font-semibold tabular-nums shrink-0">{Math.round(grams)} g</div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
+  )
+}
+
 function SpoolCard({
   spool,
   onEdit,
   onUse,
-  onOpen
+  onOpen,
+  onHistory
 }: {
   spool: Spool
   onEdit: () => void
@@ -208,6 +288,9 @@ function SpoolCard({
             <PackageOpen size={14} /> {t('inv.open')}
           </button>
         )}
+        <button className="btn-ghost py-1.5 px-3" title="Ver consumo por pieza" onClick={(e) => { stop(e); onHistory() }}>
+          <History size={14} />
+        </button>
         <button className="btn-ghost py-1.5 px-3" onClick={(e) => { stop(e); onEdit() }}>
           <Pencil size={14} />
         </button>
@@ -231,6 +314,7 @@ export function Inventory(): React.JSX.Element {
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<Spool | null>(null)
   const [usingSpool, setUsingSpool] = useState<Spool | null>(null)
+  const [historySpool, setHistorySpool] = useState<Spool | null>(null)
   const [openConfirm, setOpenConfirm] = useState<Spool | null>(null)
   const [q, setQ] = useState('')
   const [typeFilter, setTypeFilter] = useState('__all__')
@@ -316,6 +400,7 @@ export function Inventory(): React.JSX.Element {
               }}
               onUse={() => setUsingSpool(s)}
               onOpen={() => setOpenConfirm(s)}
+              onHistory={() => setHistorySpool(s)}
             />
           ))}
         </div>
@@ -323,6 +408,7 @@ export function Inventory(): React.JSX.Element {
 
       <SpoolModal open={modalOpen} onClose={() => setModalOpen(false)} editing={editing} />
       <UsageModal spool={usingSpool} onClose={() => setUsingSpool(null)} />
+      <SpoolHistoryModal spool={historySpool} entries={data.printLog} onClose={() => setHistorySpool(null)} />
 
       {/* Açma onayı */}
       <Modal
