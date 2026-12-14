@@ -238,6 +238,5 @@ export const SEED_CATALOG: CatalogBrand[] = [
         colors: [c('White', '#FFFFFF'), c('Black', '#1A1A1A'), c('Transparent', '#E8F0EE'), c('Red', '#D32F2F'), c('Blue', '#1565C0')]
       }
     ]
-  },
-  {
+  }
 ]
