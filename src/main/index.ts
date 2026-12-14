@@ -21,7 +21,7 @@ async function checkForAppUpdates(manual = false): Promise<void> {
     const result = await autoUpdater.checkForUpdates()
     if (!result || result.isUpdateAvailable === false) {
       if (manual && mainWindow) {
-        await dialog.showMessageBox(mainWindow, { type: 'info', title: 'Actualizaciones', message: 'Ya tienes la última versión de Bambu Filament Control.' })
+        await dialog.showMessageBox(mainWindow, { type: 'info', title: 'Actualizaciones', message: 'Ya tienes la última versión de Control Filamento BambuStudio.' })
       }
     }
   } catch (error) {
@@ -41,7 +41,7 @@ autoUpdater.on('update-available', async (info) => {
   const answer = await dialog.showMessageBox(mainWindow, {
     type: 'info',
     title: 'Actualización disponible',
-    message: `Hay una nueva versión (${info.version}) de Bambu Filament Control.`,
+    message: `Hay una nueva versión (${info.version}) de Control Filamento BambuStudio.`,
     detail: '¿Quieres descargarla ahora? Tus datos, inventario y ajustes se conservarán.',
     buttons: ['Descargar', 'Más tarde'],
     defaultId: 0,
@@ -76,7 +76,7 @@ function createWindow(): void {
     show: false,
     backgroundColor: '#0d0f10',
     autoHideMenuBar: true,
-    title: 'Bambu Filament Control',
+    title: 'Control Filamento BambuStudio',
     // In dev, point the taskbar/window icon at the generated PNG (packaged builds use the embedded exe icon)
     icon: app.isPackaged ? undefined : join(__dirname, '../../build/icon.png'),
     webPreferences: {
@@ -237,7 +237,7 @@ async function captureScreens(win: BrowserWindow): Promise<void> {
 
 app.whenReady().then(() => {
   registerIpc()
-  const appMenu = Menu.buildFromTemplate([{ label: 'Ayuda', submenu: [{ label: 'Buscar actualizaciones…', click: () => { void checkForAppUpdates(true) } }, { type: 'separator' }, { label: 'Acerca de Bambu Filament Control', click: () => { if (mainWindow) void dialog.showMessageBox(mainWindow, { title: 'Bambu Filament Control', message: `Bambu Filament Control ${app.getVersion()}`, buttons: ['Aceptar'] }) } }] }])
+  const appMenu = Menu.buildFromTemplate([{ label: 'Ayuda', submenu: [{ label: 'Buscar actualizaciones…', click: () => { void checkForAppUpdates(true) } }, { type: 'separator' }, { label: 'Acerca de Control Filamento BambuStudio', click: () => { if (mainWindow) void dialog.showMessageBox(mainWindow, { title: 'Control Filamento BambuStudio', message: `Control Filamento BambuStudio ${app.getVersion()}`, buttons: ['Aceptar'] }) } }] }])
   Menu.setApplicationMenu(appMenu)
   createWindow()
 
