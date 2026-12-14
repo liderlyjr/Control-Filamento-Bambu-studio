@@ -163,32 +163,52 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
   const id = React.useId().replace(/:/g, '')
   const hex = spool.colorHex || '#999999'
   const light = needsBorder(hex)
-  const hub = 17
-  const rf = pct > 0 ? hub + 1.5 + (42 - hub - 1.5) * pct : 0
+  const hub = 15
+  const outer = 39
+  const rf = pct > 0 ? hub + 1.5 + (outer - hub - 1.5) * pct : 0
   const rings: number[] = []
   for (let r = hub + 3; r < rf - 0.5; r += 2.4) rings.push(r)
+  const low = opened && pct * 100 <= 15
+  const gauge = 2 * Math.PI * 46
   const svg = (
     <svg width={size} height={size} viewBox="0 0 100 100" className="block">
       <defs>
         <radialGradient id={`fl${id}`} cx="45%" cy="40%" r="65%">
-          <stop offset="0%" stopColor="#f2f2f0" />
-          <stop offset="70%" stopColor="#e4e4e1" />
-          <stop offset="100%" stopColor="#d3d3cf" />
+          <stop offset="0%" stopColor="#f4f4f2" />
+          <stop offset="75%" stopColor="#e6e6e3" />
+          <stop offset="100%" stopColor="#d6d6d2" />
         </radialGradient>
         <radialGradient id={`fi${id}`} cx="40%" cy="35%" r="70%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.28" />
           <stop offset="60%" stopColor="#ffffff" stopOpacity="0" />
           <stop offset="100%" stopColor="#000000" stopOpacity="0.16" />
         </radialGradient>
+        <pattern id={`gr${id}`} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="3" height="3" fill="#dcdcd8" />
+          <line x1="0" y1="0" x2="0" y2="3" stroke="#cfcfca" strokeWidth="1.2" />
+        </pattern>
       </defs>
-      <circle cx="50" cy="50" r="47.5" fill={`url(#fl${id})`} stroke="#c4c4bf" strokeWidth="1" />
-      <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" strokeOpacity="0.7" strokeWidth="0.8" />
-      {[0, 120, 240].map((a) => (
-        <circle key={a} cx={50 + 31 * Math.cos((a - 90) * Math.PI / 180)} cy={50 + 31 * Math.sin((a - 90) * Math.PI / 180)} r="5" fill="#d6d6d2" stroke="#c9c9c4" strokeWidth="0.6" />
-      ))}
+      {/* Anillo de progreso: lo que queda, en el color del filamento */}
+      <circle cx="50" cy="50" r="46" fill="none" stroke="#e6ded2" strokeWidth="5" />
+      {opened && pct > 0 && light && !low && (
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#a89c92" strokeWidth="6.4" strokeLinecap="round"
+          strokeDasharray={`${gauge * pct} ${gauge}`} transform="rotate(-90 50 50)" />
+      )}
+      {opened && pct > 0 && (
+        <circle
+          cx="50" cy="50" r="46" fill="none"
+          stroke={low ? '#c84b58' : hex}
+          strokeWidth={light && !low ? 4.4 : 5} strokeLinecap="round"
+          strokeDasharray={`${gauge * pct} ${gauge}`}
+          transform="rotate(-90 50 50)"
+        />
+      )}
+      <circle cx="50" cy="50" r="42.5" fill={`url(#fl${id})`} stroke="#c4c4bf" strokeWidth="0.8" />
+      {/* Hueco gastado: canal rayado gris donde ya no hay filamento */}
+      <circle cx="50" cy="50" r={outer} fill={`url(#gr${id})`} stroke="#c9c9c4" strokeWidth="0.6" />
       {rf > 0 && (
         <>
-          <circle cx="50" cy="50" r={rf} fill={hex} stroke={light ? '#c9c1b5' : 'rgba(0,0,0,0.18)'} strokeWidth="0.8" />
+          <circle cx="50" cy="50" r={rf} fill={hex} stroke={light ? '#b8b0a4' : 'rgba(0,0,0,0.25)'} strokeWidth="0.9" />
           {rings.map((r) => (
             <circle key={r} cx="50" cy="50" r={r} fill="none" stroke={light ? 'rgba(0,0,0,0.07)' : 'rgba(255,255,255,0.13)'} strokeWidth="0.6" />
           ))}
@@ -197,7 +217,7 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
       )}
       <circle cx="50" cy="50" r={hub} fill="#e2e2df" stroke="#c4c4bf" strokeWidth="0.8" />
       <circle cx="50" cy="50" r={hub - 4} fill="none" stroke="#cfcfca" strokeWidth="0.6" />
-      <circle cx="50" cy="50" r="7" fill="#f4efe6" stroke="#bdbdb8" strokeWidth="0.8" />
+      <circle cx="50" cy="50" r="6.5" fill="#f4efe6" stroke="#bdbdb8" strokeWidth="0.8" />
     </svg>
   )
   if (opened) return svg
