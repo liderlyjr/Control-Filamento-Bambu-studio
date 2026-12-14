@@ -1,19 +1,36 @@
 import React, { useMemo, useState } from 'react'
-import { Search, Plus, Globe, MapPin, Check } from 'lucide-react'
+import { Search, Plus, Globe, MapPin, Check, RefreshCw, Database } from 'lucide-react'
 import { useData } from '../state'
 import { TempBadges, SwatchLabel } from '../components/bits'
 import { useToast } from '../components/Toast'
 import { useI18n } from '../i18n'
 import { needsBorder } from '../lib/ui'
-import type { CatalogColor, CatalogMaterial } from '../../../shared/types'
+import type { CatalogColor, CatalogMaterial, CatalogSyncStatus } from '../../../shared/types'
 
 export function Catalog(): React.JSX.Element {
-  const { catalog, addSpool } = useData()
+  const { catalog, addSpool, reloadCatalog } = useData()
   const { notify } = useToast()
   const { t } = useI18n()
   const [q, setQ] = useState('')
   const [region, setRegion] = useState<'Hepsi' | 'Global' | 'Türkiye'>('Hepsi')
   const [added, setAdded] = useState<string | null>(null)
+  const [syncStatus, setSyncStatus] = useState<CatalogSyncStatus | null>(null)
+  const [syncing, setSyncing] = useState(false)
+
+  React.useEffect(() => { window.api.getCatalogStatus().then(setSyncStatus) }, [])
+
+  const syncCatalog = async (): Promise<void> => {
+    setSyncing(true)
+    try {
+      const status = await window.api.syncCatalog(true)
+      setSyncStatus(status)
+      reloadCatalog()
+      if (status.state === 'updated' || status.state === 'cached') notify(status.message ?? 'Catálogo actualizado.', '#22c55e')
+      else notify(status.message ?? 'No se pudo actualizar el catálogo.', '#f59e0b')
+    } catch (error) {
+      notify(error instanceof Error ? error.message : 'Error al actualizar el catálogo.', '#ef4444')
+    } finally { setSyncing(false) }
+  }
 
   const brands = useMemo(
     () => catalog.filter((b) => region === 'Hepsi' || b.region === region),
@@ -53,6 +70,21 @@ export function Catalog(): React.JSX.Element {
 
   return (
     <div className="space-y-5">
+      <div className="card p-4 flex items-center gap-4 flex-wrap">
+        <div className="w-10 h-10 rounded-xl bg-bambu/10 flex items-center justify-center text-bambu"><Database size={20} /></div>
+        <div className="flex-1 min-w-48">
+          <div className="font-medium text-sm">Open Filament Database</div>
+          <div className="text-xs text-gray-500 mt-1">
+            {syncStatus ? syncStatus.brandCount + ' marcas · ' + syncStatus.materialCount + ' gamas · ' + syncStatus.colorCount + ' colores' : 'Catálogo global de filamentos'}
+            {syncStatus?.syncedAt ? ' · Actualizado ' + new Date(syncStatus.syncedAt).toLocaleString() : ''}
+          </div>
+          {syncStatus?.message && <div className={'text-xs mt-1 ' + (syncStatus.state === 'offline' || syncStatus.state === 'empty' ? 'text-amber-400' : 'text-bambu')}>{syncStatus.message}</div>}
+        </div>
+        <button className="btn-primary" onClick={syncCatalog} disabled={syncing}>
+          <RefreshCw size={15} className={syncing ? 'animate-spin' : ''} />
+          {syncing ? 'Actualizando…' : 'Actualizar catálogo'}
+        </button>
+      </div>
       <div className="flex items-center gap-3">
         <div className="relative flex-1 max-w-sm">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-600" />
