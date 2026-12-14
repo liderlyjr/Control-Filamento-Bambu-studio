@@ -322,7 +322,10 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
 
   const addCatalogColor: DataContextValue['addCatalogColor'] = (brand, material, color) => {
     setData((p) => {
-      const customCatalog = [...(p.customCatalog ?? [])]
+      const customCatalog = (p.customCatalog ?? []).map((item) => ({
+        ...item,
+        materials: item.materials.map((entry) => ({ ...entry, colors: [...entry.colors] }))
+      }))
       let customBrand = customCatalog.find((item) => item.id === brand.id)
       if (!customBrand) {
         customBrand = { id: brand.id, brand: brand.brand, region: brand.region, website: brand.website, materials: [] }
