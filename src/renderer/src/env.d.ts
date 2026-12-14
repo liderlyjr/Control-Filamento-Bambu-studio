@@ -2,6 +2,7 @@
 import type {
   AppData,
   CatalogBrand,
+  CatalogSyncStatus,
   AmsState,
   PrinterSettings,
   StudioProfile,
@@ -30,6 +31,9 @@ export interface RendererApi {
   getData: () => Promise<AppData>
   saveData: (data: AppData) => Promise<boolean>
   getCatalog: () => Promise<CatalogBrand[]>
+  getCatalogStatus: () => Promise<CatalogSyncStatus>
+  syncCatalog: (force?: boolean) => Promise<CatalogSyncStatus>
+  onCatalogUpdated: (cb: () => void) => () => void
   getStudioProfiles: (path?: string) => Promise<StudioProfile[]>
   getStudioAutoPath: () => Promise<string | null>
   pickStudioPath: () => Promise<string | null>
