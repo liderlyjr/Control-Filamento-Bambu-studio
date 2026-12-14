@@ -408,13 +408,16 @@ export function Settings(): React.JSX.Element {
         ) : (
           <>
             <p className="text-xs text-gray-500 mb-3">{t('set.cloudIntro')}</p>
+            <div className="rounded-lg border border-ink-700/60 bg-ink-900/50 px-3 py-2 mb-3 text-xs text-gray-400">
+              ¿Creaste tu cuenta con Google o Apple? Escribe el correo asociado, deja la contraseña vacía y pulsa <strong className="text-gray-200">Enviar código por correo</strong>. Bambu te enviará un código para iniciar sesión. No uses aquí la contraseña de Google.
+            </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="label">{t('set.email')}</label>
                 <input data-redact className="input" value={cAccount} onChange={(e) => setCAccount(e.target.value)} />
               </div>
               <div>
-                <label className="label">{t('set.password')}</label>
+                <label className="label">{t('set.password')} <span className="text-gray-500">(opcional si usas Google/Apple)</span></label>
                 <input
                   type="password"
                   className="input"
@@ -440,9 +443,9 @@ export function Settings(): React.JSX.Element {
                 ))}
               </div>
               <div className="flex-1" />
-              <button className="btn-primary" onClick={doCloudLogin} disabled={cBusy || !cAccount || !cPassword}>
+              <button className="btn-primary" onClick={doCloudLogin} disabled={cBusy || !cAccount.trim()}>
                 {cBusy ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
-                {t('set.login')}
+                {cPassword ? t('set.login') : 'Enviar código por correo'}
               </button>
             </div>
 
