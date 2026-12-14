@@ -572,7 +572,7 @@ const Ctx = createContext<I18nCtx | null>(null)
 
 export function I18nProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
   const { data, updateSettings } = useData()
-  const lang: Lang = data.settings.lang ?? 'es'
+  const lang: Lang = data.settings.lang === 'en' ? 'en' : 'es'
 
   const t = (key: string, params?: Record<string, string | number>): string => {
     let s = DICTS[lang][key] ?? DICTS.es[key] ?? key
