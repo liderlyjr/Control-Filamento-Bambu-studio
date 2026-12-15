@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.3.0] - 2026-12-15
+
+### Añadido
+- **Buscador global** (Ctrl+K): bobinas, impresiones, páginas y acciones.
+- **Etiquetas imprimibles** por bobina (PDF) con QR, logo de Nuum, marca, material, color y peso.
+- **Asistente de configuración** en 3 pasos (carpeta, sesión de Bambu, listo) para un PC nuevo; se puede repetir en Ajustes → Ayuda.
+- **Novedades** dentro de la app: se abren una vez tras actualizar y en Ajustes → Ayuda.
+- **Colores de la app** a elegir: vino, azul, verde, naranja y grafito (con modo claro y oscuro).
+- Inventario: la vista (rejilla/lista), el orden y los filtros se recuerdan, y hay filtro por color.
+- Las bobinas reconocidas en el catálogo se pintan con el color exacto del fabricante y llevan una marca verde.
+- La web del móvil estrena el diseño nuevo.
+
 ## [0.2.0] - 2026-12-15
 
 ### Cambiado (aspecto)

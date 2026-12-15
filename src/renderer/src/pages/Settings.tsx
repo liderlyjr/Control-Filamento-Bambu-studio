@@ -21,7 +21,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 import { useData } from '../state'
-import { useTheme } from '../theme'
+import { useTheme, useAccent, ACCENTS } from '../theme'
 import { useToast } from '../components/Toast'
 import { useI18n, type Lang } from '../i18n'
 import type { StudioProfile, DiscoveredPrinter, SyncStatus } from '../../../shared/types'
@@ -539,6 +539,7 @@ export function Settings(): React.JSX.Element {
       <PrintsCard />
       <AppearanceCard />
       <ExportCard />
+      <HelpCard />
 
       {/* General */}
       <SyncCard />
@@ -764,6 +765,7 @@ function BackupsCard(): React.JSX.Element {
 function AppearanceCard(): React.JSX.Element {
   const { t } = useI18n()
   const { choice, setChoice } = useTheme()
+  const [accent, setAccent] = useAccent()
   const opts: [typeof choice, string][] = [['auto', 'set.themeAuto'], ['light', 'set.themeLight'], ['dark', 'set.themeDark']]
   return (
     <div className="card p-5">
@@ -774,6 +776,35 @@ function AppearanceCard(): React.JSX.Element {
         ))}
       </div>
       <p className="text-xs text-gray-500 mt-2">{t('set.themeHint')}</p>
+      <div className="mt-4">
+        <div className="label">{t('set.accent')}</div>
+        <div className="flex gap-2.5">
+          {ACCENTS.map((x) => (
+            <button
+              key={x.id}
+              title={t('accent.' + x.id)}
+              onClick={() => setAccent(x.id)}
+              className="w-9 h-9 rounded-full transition-transform hover:scale-110"
+              style={{ background: x.hex, boxShadow: accent === x.id ? '0 0 0 2px rgb(var(--c-ink-800)), 0 0 0 4px ' + x.hex : undefined }}
+            >
+              {accent === x.id && <span className="text-[#fcfbf7] text-sm">✓</span>}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function HelpCard(): React.JSX.Element {
+  const { t } = useI18n()
+  return (
+    <div className="card p-5">
+      <h2 className="font-semibold mb-3">{t('set.help')}</h2>
+      <div className="flex gap-2 flex-wrap">
+        <button className="btn-ghost" onClick={() => window.dispatchEvent(new Event('nuum:news'))}>{t('new.title')}</button>
+        <button className="btn-ghost" onClick={() => window.dispatchEvent(new Event('nuum:wizard'))}>{t('wiz.title')}</button>
+      </div>
     </div>
   )
 }

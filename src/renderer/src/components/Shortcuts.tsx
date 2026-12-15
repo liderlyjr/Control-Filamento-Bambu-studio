@@ -4,6 +4,7 @@ import { useI18n } from '../i18n'
 
 const ROWS: [string, string][] = [
   ['Alt + 1 … 7', 'kb.nav'],
+  ['Ctrl + K', 'kb.search'],
   ['Ctrl + O', 'kb.open'],
   ['Ctrl + N', 'kb.new'],
   ['Ctrl + Shift + D', 'kb.theme'],

@@ -19,8 +19,41 @@ export function applyTheme(c: ThemeChoice): void {
   document.documentElement.dataset.theme = resolve(c)
 }
 
+export type Accent = 'wine' | 'blue' | 'green' | 'orange' | 'graphite'
+export const ACCENTS: { id: Accent; hex: string }[] = [
+  { id: 'wine', hex: '#4e1a2a' },
+  { id: 'blue', hex: '#1f4e79' },
+  { id: 'green', hex: '#2f5d43' },
+  { id: 'orange', hex: '#9a4a1c' },
+  { id: 'graphite', hex: '#2e2e33' }
+]
+const AKEY = 'nuum-accent'
+function storedAccent(): Accent {
+  try {
+    const v = localStorage.getItem(AKEY) as Accent | null
+    if (v && ACCENTS.some((a) => a.id === v)) return v
+  } catch { /* sin almacenamiento */ }
+  return 'wine'
+}
+export function applyAccent(a: Accent): void {
+  if (a === 'wine') delete document.documentElement.dataset.accent
+  else document.documentElement.dataset.accent = a
+}
+
+/** Color de acento elegido (por PC). */
+export function useAccent(): [Accent, (a: Accent) => void] {
+  const [a, setA] = useState<Accent>(storedAccent)
+  const set = useCallback((x: Accent) => {
+    try { localStorage.setItem(AKEY, x) } catch { /* sin almacenamiento */ }
+    applyAccent(x)
+    setA(x)
+  }, [])
+  return [a, set]
+}
+
 // Se aplica antes del primer pintado para que no parpadee.
 applyTheme(stored())
+applyAccent(storedAccent())
 
 /** Tema claro/oscuro/automático. Es por PC (no se sincroniza por Drive). */
 export function useTheme(): { choice: ThemeChoice; setChoice: (c: ThemeChoice) => void; toggle: () => void } {

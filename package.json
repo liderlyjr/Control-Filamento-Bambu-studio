@@ -1,6 +1,6 @@
 {
   "name": "bambulab-filament-control",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Gestión de inventario y seguimiento del consumo de filamento para impresoras Bambu Lab y AMS",
   "main": "./out/main/index.js",
   "author": "Nuum Lab",
@@ -25,7 +25,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {
-    "mqtt": "^5.10.1"
+    "@types/qrcode": "^1.5.6",
+    "mqtt": "^5.10.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -36,6 +38,7 @@
     "cross-env": "^10.1.0",
     "electron": "^33.2.0",
     "electron-builder": "^25.1.8",
+    "electron-updater": "^6.6.2",
     "electron-vite": "^2.3.0",
     "lucide-react": "^0.460.0",
     "png-to-ico": "^3.0.1",
@@ -45,8 +48,7 @@
     "sharp": "^0.35.1",
     "tailwindcss": "^3.4.15",
     "typescript": "^5.7.2",
-    "vite": "^5.4.11",
-    "electron-updater": "^6.6.2"
+    "vite": "^5.4.11"
   },
   "build": {
     "appId": "com.nuumlab.controlfilamento",

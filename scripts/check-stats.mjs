@@ -14,7 +14,7 @@ const stub = join(work, 'electron-stub.mjs')
 writeFileSync(stub, 'export const BrowserWindow = class {}; export const app = {}\n')
 async function load(entry) {
   const out = join(work, entry.replace(/[\\/]/g, '_') + '.mjs')
-  await build({ entryPoints: [join(root, entry)], bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'silent', alias: { electron: stub } })
+  await build({ entryPoints: [join(root, entry)], bundle: true, platform: 'node', format: 'esm', outfile: out, logLevel: 'silent', alias: { electron: stub }, banner: { js: "import { createRequire as __cr } from 'module'; const require = __cr(import.meta.url);" } })
   return import(pathToFileURL(out).href)
 }
 let passed = 0
@@ -23,6 +23,9 @@ const ok = (t) => { passed++; console.log('  ✓ ' + t) }
 const stats = await load('src/shared/stats.ts')
 const tables = await load('src/shared/export-tables.ts')
 const exp = await load('src/main/export.ts')
+const labels = await load('src/main/labels.ts')
+const fam = await load('src/shared/color-family.ts')
+const match = await load('src/shared/filament-match.ts')
 
 const NOW = new Date('2026-12-15T12:00:00Z')
 const daysAgo = (d) => new Date(+NOW - d * 86400_000).toISOString()
@@ -120,5 +123,26 @@ ok('Excel: ZIP válido, CRC correcto, 4 hojas')
 const html = exp.makeReportHtml(tb, 'Informe <x>', '15 de diciembre')
 assert.ok(html.includes('Informe &lt;x&gt;') && html.includes('Bambu Lab'))
 ok('informe PDF: HTML con las 4 tablas y texto escapado')
+
+// 0.3.0: familias de color, color exacto del catálogo y etiquetas con QR
+assert.equal(fam.colorFamily('#000000'), 'black')
+assert.equal(fam.colorFamily('#FFFFFF'), 'white')
+assert.equal(fam.colorFamily('#C0392B'), 'red')
+assert.equal(fam.colorFamily('#2E6FD8'), 'blue')
+assert.equal(fam.colorFamily('#3F9B4B'), 'green')
+assert.equal(fam.colorFamily('#8E9089'), 'gray')
+assert.equal(fam.colorFamily('#F5E6C8'), 'beige')
+assert.equal(fam.colorFamily('#652229'), 'red')
+ok('familias de color (negro, blanco, gris, rojo, azul, verde, beige)')
+
+const cat = [{ id: 'b', brand: 'Bambu Lab', region: 'Global', materials: [{ material: 'PLA Basic', type: 'PLA', temp: {}, defaultNetWeight: 1000, colors: [{ name: 'Jade White', hex: '#FFFFFF' }, { name: 'Black', hex: '#101010' }] }] }]
+assert.equal(match.catalogColorFor({ brand: 'bambu lab', material: 'PLA Basic', colorName: 'black' }, cat).hex, '#101010')
+assert.equal(match.catalogColorFor({ brand: 'Bambu Lab', material: 'PLA Basic', colorName: 'Rosa raro' }, cat), undefined)
+ok('color exacto del catálogo: se reconoce por marca, material y nombre (sin importar mayúsculas)')
+
+const labelsHtml = await labels.makeLabelsHtml(data.spools)
+assert.equal((labelsHtml.match(/class="l"/g) || []).length, 3)
+assert.ok(labelsHtml.includes('<svg') && labelsHtml.includes('NUUM LAB') && labelsHtml.includes('Negro') && labelsHtml.includes('PETG HF'))
+ok('etiquetas: una por bobina con QR, logo, marca, material y color')
 
 console.log(`\n${passed} pruebas OK`)

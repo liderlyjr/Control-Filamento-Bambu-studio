@@ -90,11 +90,11 @@ tr:nth-child(even) td{background:#f4efe6}thead{display:table-header-group}tr{bre
 </style></head><body><header><h1>${esc(title)}</h1><div class="d">${esc(date)}</div></header>${body}</body></html>`
 }
 
-export async function makePdf(html: string): Promise<Buffer> {
+export async function makePdf(html: string, landscape = true): Promise<Buffer> {
   const win = new BrowserWindow({ show: false, webPreferences: { sandbox: true } })
   try {
     await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
-    return await win.webContents.printToPDF({ landscape: true, pageSize: 'A4', printBackground: true })
+    return await win.webContents.printToPDF({ landscape, pageSize: 'A4', printBackground: true })
   } finally {
     win.destroy()
   }
