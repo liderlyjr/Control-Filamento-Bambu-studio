@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.9] - 2026-12-15
+
+### Cambiado
+- Panel: «Antes de imprimir» y «Lista de compra» van debajo del AMS en directo.
+
 ## [0.0.8] - 2026-12-15
 
 ### Añadido
