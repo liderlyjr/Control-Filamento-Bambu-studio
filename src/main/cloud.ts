@@ -130,7 +130,9 @@ export async function cloudTasks(token: string, region: Region, limit = 50): Pro
         ? h.amsDetailMapping.map((m: any) => ({
             type: m.filamentType,
             color: m.sourceColor ? `#${String(m.sourceColor).replace('#', '').slice(0, 6).toUpperCase()}` : undefined,
-            grams: typeof m.weight === 'number' ? m.weight : undefined
+            grams: typeof m.weight === 'number' ? m.weight : undefined,
+            // Ranura global del AMS usada (0-15); 254/255 = bobina externa.
+            trayIndex: Number.isInteger(m.ams) && m.ams >= 0 && m.ams < 64 ? m.ams : undefined
           }))
         : []
       return {

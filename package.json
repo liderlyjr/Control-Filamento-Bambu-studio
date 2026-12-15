@@ -1,6 +1,6 @@
 {
   "name": "bambulab-filament-control",
-  "version": "0.0.7",
+  "version": "0.0.8",
   "description": "Gestión de inventario y seguimiento del consumo de filamento para impresoras Bambu Lab y AMS",
   "main": "./out/main/index.js",
   "author": "Nuum Lab",
@@ -20,6 +20,7 @@
     "check:catalog": "node scripts/check-catalog.mjs",
     "audit:catalog": "node scripts/audit-catalog.mjs",
     "check:sync": "node scripts/check-sync.mjs",
+    "check:print": "node scripts/check-print.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json"
   },
   "dependencies": {

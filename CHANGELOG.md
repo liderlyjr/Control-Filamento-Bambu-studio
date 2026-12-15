@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.0.8] - 2026-12-15
+
+### Añadido
+- **Antes de imprimir**: en el Panel arrastra el 3MF (o G-code) y te dice, bobina por bobina, si los gramos llegan, cuánto quedará y qué pieza cuesta. Si el proyecto está laminado usa los gramos exactos de Bambu Studio; si no, una estimación del modelo. Propone otra bobina del mismo filamento si la del AMS no llega.
+- **Aviso al empezar a imprimir**: al arrancar una impresión se comprueban las bobinas (con el 3MF comprobado o con Bambu Cloud) y, si alguna no llega, sale un aviso para poder pausar y cambiarla.
+- **Descuento automático al terminar**: cuando la impresora termina (o se cancela) se descuentan solos los gramos de cada bobina, por la ranura del AMS que indica Bambu Cloud. Una impresión cancelada solo descuenta lo impreso. Sin Bambu Cloud se usa el 3MF comprobado.
+- **Poco filamento y lista de compra**: umbral de aviso por defecto 150 g (configurable), notificación al cruzarlo y lista de compra en el Panel que distingue lo que hay que comprar de lo que ya tiene repuesto.
+- **Coste real por pieza**: cada bobina puede llevar su precio; cada impresión del historial muestra su coste, y se suma el total y el del mes. Las bobinas sin precio usan un precio por defecto (€/kg) y se marcan como aproximado.
+- **Copias de seguridad**: una copia diaria del inventario en `copias-seguridad` junto al archivo de Drive (30 días), restaurables desde Ajustes con deshacer.
+- **Conflictos entre PCs**: si los dos PCs cambian la misma bobina a la vez, se avisa, se queda la versión más reciente y la otra se guarda en una copia «Conflicto». Si los dos PCs descuentan la misma impresión de Bambu Cloud, queda una sola.
+- **Web móvil editable** (artifact «Nuum Lab · Filamento»): desde el móvil puedes ajustar los gramos de una bobina o añadir una bobina nueva. Se guardan como archivos `nuum-movil-*.json` junto al inventario en Drive y la app de escritorio los aplica sola cada pocos segundos (si en el PC se tocó esa bobina después, manda el PC).
+- `npm run check:print`: pruebas de lectura de 3MF/G-code, avisos, descuento, coste, lista de compra y conflictos.
+
+### Cambiado
+- El umbral de poco stock pasa de 100 g a 150 g (si no lo habías cambiado).
+- Al importar impresiones de Bambu Cloud se usa la ranura del AMS para elegir la bobina.
+
 ## [0.0.7] - 2026-12-14
 
 ### Añadido

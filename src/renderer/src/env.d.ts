@@ -11,8 +11,12 @@ import type {
   CloudTask,
   BoundDevice,
   MwModel,
-  MwColor
+  MwColor,
+  SyncConflict
 } from '../../shared/types'
+import type { PrintJob, JobFilament, CheckResult } from '../../shared/print-job'
+
+type JobResult = { ok: boolean; job?: PrintJob; error?: string } | null
 
 interface CloudLoginResult {
   ok: boolean
@@ -65,6 +69,17 @@ export interface RendererApi {
     scrolls?: number
   ) => Promise<{ ok: boolean; models?: MwModel[]; error?: string }>
   openDataFolder: () => Promise<boolean>
+  checkForUpdates: () => Promise<void>
+  pickJob: () => Promise<JobResult>
+  readJobFile: (file: File) => Promise<JobResult>
+  readJobPath: (path: string) => Promise<JobResult>
+  recentJobs: () => Promise<{ file: string; name: string; modified: string }[]>
+  rememberJob: (name: string, filaments: JobFilament[]) => Promise<boolean>
+  onPrintShort: (cb: (p: { name: string; result: CheckResult }) => void) => () => void
+  openBackupFolder: () => Promise<boolean>
+  restoreBackup: (file: string) => Promise<{ ok: boolean; error?: string } | null>
+  clearConflicts: () => Promise<SyncStatus>
+  onConflicts: (cb: (c: SyncConflict[]) => void) => () => void
   onAmsState: (cb: (state: AmsState) => void) => () => void
 }
 

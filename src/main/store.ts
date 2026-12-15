@@ -1,7 +1,7 @@
 import { app } from 'electron'
-import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, statSync, watchFile, unwatchFile } from 'fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, statSync, watchFile, unwatchFile, readdirSync, copyFileSync, unlinkSync } from 'fs'
 import { join, dirname } from 'path'
-import type { AppData, SyncStatus } from '../shared/types'
+import type { AppData, SyncConflict, SyncStatus } from '../shared/types'
 import { mergeData, sharedView, LOCAL_SETTINGS } from '../shared/sync-merge'
 
 const DATA_FILE = join(app.getPath('userData'), 'filament-data.json')
@@ -16,9 +16,14 @@ const DEFAULT_DATA: AppData = {
   settings: {
     printer: { ip: '', serial: '', accessCode: '', autoConnect: false },
     studioPath: '',
-    lowStockThreshold: 100,
+    lowStockThreshold: 150,
     amsAutoSync: true,
-    rfidEnabled: true
+    rfidEnabled: true,
+    warnBeforePrint: true,
+    autoDeductOnFinish: true,
+    defaultPricePerKg: 20,
+    backupsEnabled: true,
+    settingsVersion: 8
   }
 }
 
@@ -32,7 +37,100 @@ let watching: string | null = null
 let changeListener: ((data: AppData) => void) | null = null
 
 function normalize(raw: Partial<AppData>): AppData {
-  return { ...DEFAULT_DATA, ...raw, settings: { ...DEFAULT_DATA.settings, ...(raw.settings ?? {}) } } as AppData
+  const settings = { ...DEFAULT_DATA.settings, ...(raw.settings ?? {}) }
+  // 0.0.8: el aviso de poco stock pasa de 100 g a 150 g (solo si seguía el valor de fábrica).
+  if ((raw.settings?.settingsVersion ?? 0) < 8) {
+    if (raw.settings?.lowStockThreshold === 100) settings.lowStockThreshold = 150
+    settings.settingsVersion = 8
+  }
+  return { ...DEFAULT_DATA, ...raw, settings } as AppData
+}
+
+// --- Copias de seguridad y conflictos entre PCs ------------------------------------------
+
+const BACKUP_DIR_NAME = 'copias-seguridad'
+const KEEP_DAILY = 30
+const KEEP_CONFLICT = 20
+let conflicts: SyncConflict[] = []
+let conflictListener: ((c: SyncConflict[]) => void) | null = null
+const CONFLICTS_FILE = join(app.getPath('userData'), 'sync-conflicts.json')
+try { if (existsSync(CONFLICTS_FILE)) conflicts = JSON.parse(readFileSync(CONFLICTS_FILE, 'utf-8')) } catch { conflicts = [] }
+
+/** Carpeta de copias: junto al inventario compartido (en Drive) o, sin carpeta compartida, en este PC. */
+export function backupFolder(): string {
+  const file = getSharedFile()
+  return join(file ? dirname(file) : app.getPath('userData'), BACKUP_DIR_NAME)
+}
+
+const day = (d = new Date()): string => d.toISOString().slice(0, 10)
+const stampName = (d = new Date()): string => d.toISOString().slice(0, 16).replace('T', '_').replace(':', '-')
+
+function prune(dir: string, prefix: string, keep: number): void {
+  const files = readdirSync(dir).filter((f) => f.startsWith(prefix) && f.endsWith('.json')).sort()
+  for (const f of files.slice(0, Math.max(0, files.length - keep))) {
+    try { unlinkSync(join(dir, f)) } catch { /* en uso: se borrará la próxima vez */ }
+  }
+}
+
+/** Una copia al día del inventario tal como estaba antes del primer cambio del día. */
+function dailyBackup(source: string): void {
+  if (cache?.settings.backupsEnabled === false || !existsSync(source)) return
+  try {
+    const dir = backupFolder()
+    const target = join(dir, `nuum-filamento-${day()}.json`)
+    if (existsSync(target)) return
+    mkdirSync(dir, { recursive: true })
+    copyFileSync(source, target)
+    prune(dir, 'nuum-filamento-', KEEP_DAILY)
+  } catch (e) { console.warn('[backup] No se pudo hacer la copia diaria:', e) }
+}
+
+/** Guarda las dos versiones cuando los dos PCs cambiaron lo mismo, para poder recuperar la descartada. */
+function conflictBackup(mine: AppData, theirs: AppData, found: SyncConflict[]): string | undefined {
+  try {
+    const dir = backupFolder()
+    mkdirSync(dir, { recursive: true })
+    const file = join(dir, `conflicto-${stampName()}.json`)
+    atomicWrite(file, JSON.stringify({ conflicts: found, esteEquipo: sharedView(mine), otroEquipo: sharedView(theirs) }, null, 2))
+    prune(dir, 'conflicto-', KEEP_CONFLICT)
+    return file
+  } catch (e) { console.warn('[backup] No se pudo guardar el conflicto:', e); return undefined }
+}
+
+function recordConflicts(found: SyncConflict[], mine: AppData, theirs: AppData): void {
+  if (!found.length) return
+  const file = conflictBackup(mine, theirs, found)
+  conflicts = [...found.map((c) => ({ ...c, backupFile: file })), ...conflicts].slice(0, 30)
+  try { atomicWrite(CONFLICTS_FILE, JSON.stringify(conflicts, null, 2)) } catch { /* no crítico */ }
+  conflictListener?.(found)
+}
+
+/** Avisa cuando dos PCs cambiaron a la vez la misma bobina o impresión. */
+export function onConflicts(cb: (c: SyncConflict[]) => void): void {
+  conflictListener = cb
+}
+
+export function clearConflicts(): void {
+  conflicts = []
+  try { atomicWrite(CONFLICTS_FILE, '[]') } catch { /* no crítico */ }
+}
+
+export function listBackups(): NonNullable<SyncStatus['backups']> {
+  const dir = backupFolder()
+  if (!existsSync(dir)) return []
+  return readdirSync(dir)
+    .filter((f) => f.endsWith('.json') && (f.startsWith('nuum-filamento-') || f.startsWith('conflicto-')))
+    .map((f) => {
+      const st = statSync(join(dir, f))
+      return { file: join(dir, f), date: st.mtime.toISOString(), size: st.size, kind: (f.startsWith('conflicto-') ? 'conflict' : 'daily') as 'daily' | 'conflict' }
+    })
+    .sort((a, b) => b.date.localeCompare(a.date))
+}
+
+/** Lee una copia (diaria o de conflicto; de un conflicto se toma la versión del otro equipo). */
+export function readBackup(file: string, side: 'otroEquipo' | 'esteEquipo' = 'otroEquipo'): AppData {
+  const raw = JSON.parse(readFileSync(file, 'utf-8'))
+  return normalize(raw && raw[side] ? raw[side] : raw)
 }
 
 /** Escritura segura: primero a un temporal y luego se renombra (nunca queda un archivo a medias). */
@@ -90,10 +188,12 @@ export function readSharedFile(file: string): { data: AppData; mtime: number } |
 }
 
 function writeLocal(data: AppData): void {
+  if (!getSharedFile()) dailyBackup(DATA_FILE)
   try { atomicWrite(DATA_FILE, JSON.stringify(data, null, 2)) } catch (e) { console.error('No se pudo guardar la copia local:', e) }
 }
 
 function writeShared(file: string, data: AppData): void {
+  dailyBackup(file)
   atomicWrite(file, JSON.stringify(sharedView(data), null, 2))
   base = data
   lastMtime = statSync(file).mtimeMs
@@ -119,7 +219,9 @@ function absorbShared(file: string): boolean {
   }
   if (!disk || disk.mtime === lastMtime) return false
   const mine = cache ?? localOnly()
-  const merged = mergeData(base, mine, disk.data)
+  const found: SyncConflict[] = []
+  const merged = mergeData(base, mine, disk.data, found)
+  recordConflicts(found, mine, disk.data)
   const changedHere = JSON.stringify(sharedView(merged)) !== JSON.stringify(sharedView(disk.data))
   cache = merged
   base = disk.data
@@ -232,7 +334,9 @@ export function getDataFilePath(): string {
 export function getSyncStatus(): SyncStatus {
   const folder = readSyncFolder()
   const user = currentUser()
-  return { folder: folder ?? undefined, file: folder ? fileFor(folder, user) : undefined, user: user ?? undefined, lastSync, error: lastError }
+  let backups: SyncStatus['backups'] = []
+  try { backups = listBackups() } catch { backups = [] }
+  return { folder: folder ?? undefined, file: folder ? fileFor(folder, user) : undefined, user: user ?? undefined, lastSync, error: lastError, backupFolder: backupFolder(), backups, conflicts }
 }
 
 /** Activa (o desactiva, con null) la carpeta compartida usando "data" como inventario inicial. */
@@ -248,4 +352,18 @@ export function setSyncFolder(folder: string | null, data: AppData): void {
   const file = getSharedFile()
   if (file) writeShared(file, data)
   startWatching(file)
+}
+
+/** Vuelve a una copia: la versión actual se guarda antes como copia del día por si acaso. */
+export function restoreBackup(file: string): AppData {
+  const current = cache ?? loadData()
+  const restored = keepLocal(readBackup(file), current)
+  const dir = backupFolder()
+  mkdirSync(dir, { recursive: true })
+  atomicWrite(join(dir, `nuum-filamento-${day()}-antes-de-restaurar-${stampName().slice(11)}.json`), JSON.stringify(sharedView(current), null, 2))
+  cache = restored
+  writeLocal(restored)
+  const shared = getSharedFile()
+  if (shared) writeShared(shared, restored)
+  return restored
 }

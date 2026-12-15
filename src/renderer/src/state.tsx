@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { syncAmsSpools } from '../../shared/ams-sync'
+import { deductionsCost } from '../../shared/print-job'
 import type {
   AppData,
   CatalogBrand,
@@ -47,9 +48,13 @@ const EMPTY: AppData = {
   settings: {
     printer: { ip: '', serial: '', accessCode: '', autoConnect: false },
     studioPath: '',
-    lowStockThreshold: 100,
+    lowStockThreshold: 150,
     amsAutoSync: true,
-    rfidEnabled: true
+    rfidEnabled: true,
+    warnBeforePrint: true,
+    autoDeductOnFinish: true,
+    defaultPricePerKg: 20,
+    backupsEnabled: true
   }
 }
 
@@ -206,7 +211,8 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
   const addPrintLog: DataContextValue['addPrintLog'] = (e) => {
     setData((p) => {
       const deductions = e.spoolId && e.grams > 0 ? [{ spoolId: e.spoolId, grams: e.grams }] : e.deductions
-      const entry: PrintLogEntry = { ...e, id: uid(), counted: e.counted ?? true, deductions }
+      const cost = deductions?.length ? deductionsCost(deductions, p.spools, p.settings.defaultPricePerKg ?? 0) : null
+      const entry: PrintLogEntry = { ...e, id: uid(), counted: e.counted ?? true, deductions, costEUR: cost?.costEUR, costApprox: cost?.approx }
       let spools = p.spools
       if (deductions?.length) {
         spools = applyDeductions(p.spools, deductions)
@@ -226,6 +232,7 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
         : []
       if (newDeductions.length) spools = applyDeductions(spools, newDeductions)
       const grams = Math.round(rows.reduce((a, r) => a + (r.grams || 0), 0))
+      const cost = newDeductions.length ? deductionsCost(newDeductions, p.spools, p.settings.defaultPricePerKg ?? 0) : null
       const printLog = p.printLog.map((e) =>
         e.id === id
           ? {
@@ -233,7 +240,9 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
               taskName: taskName ?? e.taskName,
               counted,
               grams,
-              deductions: newDeductions.length ? newDeductions : undefined
+              deductions: newDeductions.length ? newDeductions : undefined,
+              costEUR: cost?.costEUR,
+              costApprox: cost?.approx
             }
           : e
       )
@@ -271,8 +280,11 @@ export function DataProvider({ children }: { children: React.ReactNode }): React
               .filter((it) => it.spoolId && it.grams > 0)
               .map((it) => ({ spoolId: it.spoolId, grams: it.grams }))
           : []
+        const cost = deductions.length ? deductionsCost(deductions, spools, p.settings.defaultPricePerKg ?? 0) : null
         if (deductions.length) spools = applyDeductions(spools, deductions)
         fresh.push({
+          costEUR: cost?.costEUR,
+          costApprox: cost?.approx,
           id: uid(),
           cloudId: t.id,
           date: t.date,

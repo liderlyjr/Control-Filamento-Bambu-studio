@@ -124,6 +124,8 @@ export interface Spool {
   rfidUid?: string
   temp?: TempProfile
   notes?: string
+  /** Precio pagado por la bobina (€), para el coste real de cada pieza. */
+  priceEUR?: number
   /** Kuru saklama / kullanım uyarısı */
   archived?: boolean
   createdAt: string
@@ -151,6 +153,12 @@ export interface PrintLogEntry {
   counted?: boolean
   /** Hangi spool'dan ne kadar düşüldü — silince iade için */
   deductions?: { spoolId: string; grams: number }[]
+  /** Coste del filamento gastado (€), calculado al descontar con el precio de cada bobina. */
+  costEUR?: number
+  /** El coste usa el precio por defecto porque alguna bobina no tenía precio. */
+  costApprox?: boolean
+  /** Placa del proyecto (si se sabe). */
+  plate?: number
 }
 
 export interface CloudTask {
@@ -164,7 +172,7 @@ export interface CloudTask {
   status?: number
   /** Baskı süresi (dk) */
   costTime?: number
-  filaments: { type?: string; color?: string; grams?: number }[]
+  filaments: { type?: string; color?: string; grams?: number; trayIndex?: number }[]
 }
 
 export interface CloudSettings {
@@ -226,6 +234,16 @@ export interface AppSettings {
   lang?: 'tr' | 'en' | 'es'
   /** İlk açılış turu tamamlandı/atlandı mı */
   tourDone?: boolean
+  /** Avisar al empezar una impresión si alguna bobina no tiene gramos suficientes. */
+  warnBeforePrint?: boolean
+  /** Descontar solo los gramos de la bobina al terminar cada impresión. */
+  autoDeductOnFinish?: boolean
+  /** Precio por defecto (€/kg) para bobinas sin precio. */
+  defaultPricePerKg?: number
+  /** Copias de seguridad diarias del inventario compartido. */
+  backupsEnabled?: boolean
+  /** Versión de los ajustes (para migraciones). */
+  settingsVersion?: number
 }
 
 export interface AmsTray {
@@ -301,6 +319,8 @@ export interface AppData {
   settings: AppSettings
   /** Kullanıcının eklediği özel katalog markaları */
   customCatalog: CatalogBrand[]
+  /** Ids de cambios de la web móvil ya aplicados. */
+  mobileApplied?: string[]
 }
 
 /** Estado de la sincronización del inventario entre PCs (carpeta compartida). */
@@ -311,4 +331,23 @@ export interface SyncStatus {
   user?: string
   lastSync?: string
   error?: string
+  /** Carpeta de copias de seguridad. */
+  backupFolder?: string
+  backups?: { file: string; date: string; size: number; kind: 'daily' | 'conflict' }[]
+  /** Cambios hechos a la vez en dos PCs (se quedó la versión más reciente). */
+  conflicts?: SyncConflict[]
+}
+
+/** Un mismo dato cambiado a la vez en dos PCs. */
+export interface SyncConflict {
+  at: string
+  kind: 'spool' | 'print'
+  id: string
+  label: string
+  /** Qué versión se quedó. */
+  kept: 'this-pc' | 'other-pc'
+  /** Detalle de lo que se descartó, p. ej. «quedan 430 g → 380 g». */
+  detail: string
+  /** Copia con la versión descartada. */
+  backupFile?: string
 }
