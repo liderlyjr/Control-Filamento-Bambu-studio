@@ -169,11 +169,6 @@ export function Dashboard(): React.JSX.Element {
         <StatCard label={t('dash.brands')} value={new Set(spools.map((s) => s.brand)).size} sub={t('dash.types')} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 items-start">
-        <PrintCheck />
-        <ShoppingList />
-      </div>
-
       {/* Live print */}
       {ams.connected && (
         <div className="card p-5">
@@ -316,6 +311,11 @@ export function Dashboard(): React.JSX.Element {
         {ams.error && <p className="text-xs text-accent-red mt-3">{ams.error}</p>}
       </div>
 
+
+      <div className="grid grid-cols-2 gap-4 items-start">
+        <PrintCheck />
+        <ShoppingList />
+      </div>
     </div>
   )
 }
