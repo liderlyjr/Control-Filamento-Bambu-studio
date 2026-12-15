@@ -10,6 +10,7 @@
 - **Coste real por pieza**: cada bobina puede llevar su precio; cada impresión del historial muestra su coste, y se suma el total y el del mes. Las bobinas sin precio usan un precio por defecto (€/kg) y se marcan como aproximado.
 - **Copias de seguridad**: una copia diaria del inventario en `copias-seguridad` junto al archivo de Drive (30 días), restaurables desde Ajustes con deshacer.
 - **Conflictos entre PCs**: si los dos PCs cambian la misma bobina a la vez, se avisa, se queda la versión más reciente y la otra se guarda en una copia «Conflicto». Si los dos PCs descuentan la misma impresión de Bambu Cloud, queda una sola.
+- **Web móvil editable** (artifact «Nuum Lab · Filamento»): desde el móvil puedes ajustar los gramos de una bobina o añadir una bobina nueva. Se guardan como archivos `nuum-movil-*.json` junto al inventario en Drive y la app de escritorio los aplica sola cada pocos segundos (si en el PC se tocó esa bobina después, manda el PC).
 - `npm run check:print`: pruebas de lectura de 3MF/G-code, avisos, descuento, coste, lista de compra y conflictos.
 
 ### Cambiado

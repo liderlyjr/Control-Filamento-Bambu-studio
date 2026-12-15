@@ -53,6 +53,7 @@ const job = await load('src/shared/print-job.ts')
 const tm = await load('src/main/threemf.ts')
 const watch = await load('src/main/print-watch.ts')
 const merge = await load('src/shared/sync-merge.ts')
+const mobile = await load('src/shared/mobile-ops.ts')
 
 try {
   // --- Lectura de archivos ---
@@ -210,6 +211,21 @@ try {
   const dup = merge.mergeData(A, { ...A, printLog: [{ id: 'b', cloudId: 'c1', date: now, grams: 5 }] }, { ...A, printLog: [{ id: 'a', cloudId: 'c1', date: now, grams: 5 }] })
   assert.deepEqual(dup.printLog.map((e) => e.id), ['a'])
   ok('Los dos PCs descuentan la misma impresión: sin falso conflicto y queda una sola en el historial')
+
+  // --- Web móvil ---
+  const md = { spools: [spool('s1', 'Negro', '#000', 500, { updatedAt: '2026-12-15T08:00:00Z' }), spool('s2', 'Rojo', '#f00', 300, { updatedAt: '2026-12-15T12:00:00Z' })], printLog: [], customCatalog: [], settings: {} }
+  const ops = [
+    { id: 'o1', at: '2026-12-15T09:00:00Z', type: 'set', spoolId: 's1', remainingG: 420 },
+    { id: 'o2', at: '2026-12-15T09:00:00Z', type: 'set', spoolId: 's2', remainingG: 100 },
+    { id: 'o3', at: '2026-12-15T09:01:00Z', type: 'add', spool: spool('nueva', 'Azul', '#00f', 1000, { opened: false }) }
+  ]
+  const mr = mobile.applyMobileOps(md, ops)
+  assert.equal(mr.applied, 2)
+  assert.equal(mr.data.spools.find((s) => s.id === 's1').remainingG, 420)
+  assert.equal(mr.data.spools.find((s) => s.id === 's2').remainingG, 300, 'el PC cambió s2 después: manda el PC')
+  assert.ok(mr.data.spools.some((s) => s.id === 'nueva'))
+  assert.equal(mobile.applyMobileOps(mr.data, ops).applied, 0)
+  ok('Web móvil: aplica ajustes de gramos y bobinas nuevas; no pisa cambios posteriores del PC ni se aplica dos veces')
 
   console.log(`\n${passed} pruebas correctas`)
 } finally {

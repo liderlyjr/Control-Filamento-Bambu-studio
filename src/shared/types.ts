@@ -319,6 +319,8 @@ export interface AppData {
   settings: AppSettings
   /** Kullanıcının eklediği özel katalog markaları */
   customCatalog: CatalogBrand[]
+  /** Ids de cambios de la web móvil ya aplicados. */
+  mobileApplied?: string[]
 }
 
 /** Estado de la sincronización del inventario entre PCs (carpeta compartida). */

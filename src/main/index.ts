@@ -4,6 +4,10 @@ import { join } from 'path'
 import { writeFileSync, mkdirSync, existsSync } from 'fs'
 import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, sharedFileIn, onConflicts, clearConflicts, restoreBackup, backupFolder, readBackup } from './store'
 import { readPrintFile, recentStudioProjects } from './threemf'
+import { applyMobileOps, MOBILE_FILE_PREFIX, type MobileFile } from '../shared/mobile-ops'
+import { readdirSync, readFileSync, unlinkSync } from 'fs'
+import { dirname } from 'path'
+import { getSharedFile } from './store'
 import { handlePrinterState, rememberCheckedJob } from './print-watch'
 import { deductionsCost, deductionsForJob, newlyLow, type CheckResult, type JobFilament } from '../shared/print-job'
 import { mergeData } from '../shared/sync-merge'
@@ -80,6 +84,33 @@ function persist(next: AppData): void {
   saveData(next)
   notifyLowStock(prev, next)
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('data:changed', next)
+}
+
+/** Aplica los cambios hechos desde la web móvil (archivos nuum-movil-*.json junto al inventario en Drive). */
+function applyMobileInbox(): void {
+  const shared = getSharedFile()
+  if (!shared) return
+  const dir = dirname(shared)
+  let names: string[] = []
+  try { names = readdirSync(dir).filter((f) => f.startsWith(MOBILE_FILE_PREFIX) && f.endsWith('.json')) } catch { return }
+  if (!names.length) return
+  let data = loadData()
+  let total = 0
+  const handled: string[] = []
+  for (const name of names) {
+    try {
+      const file = JSON.parse(readFileSync(join(dir, name), 'utf-8')) as MobileFile
+      const r = applyMobileOps(data, file.ops ?? [])
+      data = r.data
+      total += r.applied
+      handled.push(name)
+    } catch { /* Drive aún está escribiendo el archivo: se reintenta */ }
+  }
+  if (total > 0) {
+    persist(data)
+    notify('Cambios desde el móvil', `Se aplicaron ${total} cambio${total === 1 ? '' : 's'} hechos en la web móvil.`)
+  } else if (handled.length) saveData(data)
+  for (const name of handled) { try { unlinkSync(join(dir, name)) } catch { /* se borrará la próxima vez */ } }
 }
 
 function notify(title: string, body: string): void {
@@ -583,6 +614,10 @@ app.whenReady().then(() => {
   const appMenu = Menu.buildFromTemplate([{ label: 'Ayuda', submenu: [{ label: 'Buscar actualizaciones…', click: () => { void checkForAppUpdates(true) } }, { type: 'separator' }, { label: 'Acerca de Nuum Lab · Control de Filamento', click: () => { if (mainWindow) void dialog.showMessageBox(mainWindow, { title: 'Nuum Lab · Control de Filamento', message: `Nuum Lab · Control de Filamento ${app.getVersion()}`, buttons: ['Aceptar'] }) } }] }])
   Menu.setApplicationMenu(appMenu)
   createWindow()
+
+  // Cambios de la web móvil: al abrir y cada 15 s.
+  setTimeout(applyMobileInbox, 2500)
+  setInterval(applyMobileInbox, 15_000)
 
   // Actualiza el historial de Bambu Cloud en cada inicio, sin bloquear la apertura.
   setTimeout(() => { void syncCloudHistoryOnStartup() }, 1800)
