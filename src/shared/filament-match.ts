@@ -1,6 +1,6 @@
 // Reconoce si un filamento leído de una impresión (tipo + color) ya está en el inventario
 // y, si no lo está, propone la bobina que se añadiría tomando los datos del catálogo.
-import type { CatalogBrand, Spool } from './types'
+import type { CatalogBrand, CatalogColor, Spool } from './types'
 
 /** Distancia RGB máxima para considerar que una bobina del inventario es ese filamento. */
 export const KNOWN_COLOR_DISTANCE = 60
@@ -74,4 +74,12 @@ export function spoolFromCatalog(filament: { type?: string; color?: string }, ca
     ...(fromCatalog ? { temp: { ...fromCatalog.material.temp } } : {}),
     notes: 'Añadida desde una impresión'
   }
+}
+
+/** Color del catálogo (hex publicado por el fabricante) que corresponde a una bobina, si se reconoce por marca, material y nombre. */
+export function catalogColorFor(spool: Pick<Spool, 'brand' | 'material' | 'colorName'>, catalog: CatalogBrand[]): CatalogColor | undefined {
+  const n = (x: string): string => x.trim().toLowerCase()
+  const brand = catalog.find((b) => n(b.brand) === n(spool.brand))
+  const mat = brand?.materials.find((m) => n(m.material) === n(spool.material))
+  return mat?.colors.find((c) => n(c.name) === n(spool.colorName))
 }

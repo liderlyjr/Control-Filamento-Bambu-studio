@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History, LayoutGrid, List, ArrowRight, Thermometer, Bed, Wind, Droplets, Box } from 'lucide-react'
+import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History, LayoutGrid, List, ArrowRight, Thermometer, Bed, Wind, Droplets, Box, QrCode, BadgeCheck } from 'lucide-react'
 import { useData } from '../state'
 import { useToast } from '../components/Toast'
+import { usePersisted } from '../lib/prefs'
+import { catalogColorFor } from '../../../shared/filament-match'
+import { colorFamily } from '../../../shared/color-family'
 import { EmptyState } from '../components/ui'
 import { useI18n } from '../i18n'
 import { ColorSwatch } from '../components/bits'
@@ -325,11 +328,14 @@ function IconBtn({ title, onClick, danger, children }: { title: string; onClick:
 
 function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: boolean; ams?: boolean; units: number; all: Spool[] } & SpoolActions): React.JSX.Element {
   const { t } = useI18n()
-  const { deleteSpool, updateSpool } = useData()
+  const { deleteSpool, updateSpool, catalog } = useData()
   const { confirm } = useToast()
   const opened = isOpened(spool)
   const pct = clampPct(spool.remainingG, spool.netWeightG)
-  const light = needsBorder(spool.colorHex)
+  // Si la bobina está en el catálogo, se pinta con el color exacto que publica el fabricante.
+  const exact = React.useMemo(() => catalogColorFor(spool, catalog), [spool, catalog])
+  const shownHex = exact?.hex ?? spool.colorHex
+  const light = needsBorder(shownHex)
   const badge = 'rounded-md px-1.5 py-0.5 text-[10.5px] font-medium'
   return (
     <div
@@ -346,12 +352,13 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
       )}
       <div className="flex gap-3.5 items-start">
         <div className="shrink-0" style={{ width: 96 }}>
-          <SpoolVisual spool={spool} size={96} />
+          <SpoolVisual spool={{ ...spool, colorHex: shownHex }} size={96} />
           <div className="mt-2 rounded-md px-1.5 py-1 text-center shadow-sm border" style={{ background: 'rgb(var(--c-ink-750))', borderColor: 'rgb(var(--c-ink-600))' }} title={`${spool.brand} · ${spool.colorName}`}>
             <div className="text-[9.5px] font-bold uppercase tracking-wide truncate leading-tight">{spool.brand}</div>
             <div className="text-[10px] text-gray-500 truncate leading-tight flex items-center justify-center gap-1">
-              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: spool.colorHex, boxShadow: light ? 'inset 0 0 0 1px #c7b9a3' : undefined }} />
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: shownHex, boxShadow: light ? 'inset 0 0 0 1px #c7b9a3' : undefined }} />
               {spool.colorName}
+              {exact && <BadgeCheck size={10} className="text-[#3f7d4e] shrink-0" aria-label={t('inv.exactColor')} />}
             </div>
           </div>
         </div>
@@ -461,6 +468,14 @@ export function Inventory(): React.JSX.Element {
   const { t } = useI18n()
   const [modalOpen, setModalOpen] = useState(false)
   useEffect(() => {
+    const onSearch = (e: Event): void => {
+      setQ(String((e as CustomEvent<string>).detail ?? ''))
+      setTypeFilter('__all__'); setColorFilter('__all__'); setStateFilter('all')
+    }
+    window.addEventListener('nuum:search', onSearch)
+    return () => window.removeEventListener('nuum:search', onSearch)
+  }, [])
+  useEffect(() => {
     const onNew = (): void => { setEditing(null); setModalOpen(true) }
     window.addEventListener('nuum:new-spool', onNew)
     return () => window.removeEventListener('nuum:new-spool', onNew)
@@ -470,11 +485,12 @@ export function Inventory(): React.JSX.Element {
   const [historySpool, setHistorySpool] = useState<Spool | null>(null)
   const [openConfirm, setOpenConfirm] = useState<Spool | null>(null)
   const [q, setQ] = useState('')
-  const [typeFilter, setTypeFilter] = useState('__all__')
-  const [stateFilter, setStateFilter] = useState<StateFilter>('all')
-  const [view, setView] = useState<'cards' | 'list'>('cards')
+  const [typeFilter, setTypeFilter] = usePersisted<string>('inv-type', '__all__')
+  const [stateFilter, setStateFilter] = usePersisted<StateFilter>('inv-state', 'all', ['all', 'opened', 'sealed', 'low'])
+  const [colorFilter, setColorFilter] = usePersisted<string>('inv-color', '__all__')
+  const [view, setView] = usePersisted<'cards' | 'list'>('inv-view', 'cards', ['cards', 'list'])
   const [dropOver, setDropOver] = useState<string | null>(null)
-  const [sort, setSort] = useState<'remaining-asc' | 'remaining-desc' | 'name' | 'recent'>('remaining-asc')
+  const [sort, setSort] = usePersisted<'remaining-asc' | 'remaining-desc' | 'name' | 'recent'>('inv-sort', 'remaining-asc', ['remaining-asc', 'remaining-desc', 'name', 'recent'])
 
   const threshold = data.settings.lowStockThreshold ?? 100
   const isLow = (s: Spool): boolean => isOpened(s) && s.remainingG <= threshold
@@ -501,6 +517,19 @@ export function Inventory(): React.JSX.Element {
     const remaining = tr.remainPercent !== undefined && tr.remainPercent >= 0 ? Math.round((base.netWeightG * tr.remainPercent) / 100) : base.remainingG
     addSpool({ ...base, remainingG: remaining, amsUnit: tr.unit, amsSlot: tr.slot, rfidUid: tr.rfidUid, notes: 'Añadida desde el AMS' })
   }
+  const colorFamilies = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const s of data.spools) { const f = colorFamily(s.colorHex); m.set(f, (m.get(f) ?? 0) + 1) }
+    return [...m.entries()].sort((a, b) => b[1] - a[1])
+  }, [data.spools])
+  const { notify } = useToast()
+  const printLabels = async (ids: string[]): Promise<void> => {
+    if (!ids.length) return
+    const r = await window.api.printLabels(ids)
+    if (r.canceled) return
+    if (r.ok) notify(t('lab.done', { n: ids.length, f: (r.file ?? '').split(/[\\/]/).pop() ?? '' }))
+    else notify(t('exp.error', { e: r.error ?? '' }), undefined, 'error')
+  }
   const lowList = data.spools.filter(isLow)
   const kg = (g: number): string => (g / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' kg'
   const shades = ['rgb(var(--c-bambu))', '#8c4a5c', '#c48a95', '#ddd2c1', '#b8aca2']
@@ -508,6 +537,7 @@ export function Inventory(): React.JSX.Element {
   const filtered = data.spools
     .filter((s) => {
       if (typeFilter !== '__all__' && s.type !== typeFilter) return false
+      if (colorFilter !== '__all__' && colorFamily(s.colorHex) !== colorFilter) return false
       if (stateFilter === 'opened' && !isOpened(s)) return false
       if (stateFilter === 'sealed' && isOpened(s)) return false
       if (stateFilter === 'low' && !isLow(s)) return false
@@ -533,7 +563,7 @@ export function Inventory(): React.JSX.Element {
     .sort((a, b) => (a.amsUnit ?? 0) - (b.amsUnit ?? 0) || (a.amsSlot ?? 0) - (b.amsSlot ?? 0))
   const shelf = filtered.filter((s) => s.amsSlot == null)
   const freeSlots: { unit: number; slot: number }[] = []
-  if (typeFilter === '__all__' && stateFilter === 'all' && !q && (inAms.length || liveTrays.length)) {
+  if (typeFilter === '__all__' && colorFilter === '__all__' && stateFilter === 'all' && !q && (inAms.length || liveTrays.length)) {
     for (let u = 0; u < amsUnits; u++) for (let sl = 0; sl < 4; sl++) {
       if (inAms.some((s) => (s.amsUnit ?? 0) === u && s.amsSlot === sl)) continue
       if (unknownTrays.some((tr) => tr.unit === u && tr.slot === sl)) continue
@@ -597,6 +627,10 @@ export function Inventory(): React.JSX.Element {
             {f === 'opened' ? t('inv.openedPl') : f === 'sealed' ? t('inv.sealedPl') : t('inv.lowStock')}
           </button>
         ))}
+        <select className="input w-auto py-1.5 text-xs" value={colorFilter} onChange={(e) => setColorFilter(e.target.value)} title={t('inv.colorFilter')}>
+          <option value="__all__">{t('inv.allColors')}</option>
+          {colorFamilies.map(([f, n]) => <option key={f} value={f}>{t('color.' + f)} ({n})</option>)}
+        </select>
         <div className="flex-1" />
         <select className="input w-auto py-1.5 text-xs" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
           <option value="remaining-asc">{t('inv.sortRemainingAsc')}</option>
@@ -608,6 +642,7 @@ export function Inventory(): React.JSX.Element {
           <button className={`px-2.5 py-1.5 ${view === 'cards' ? 'bg-bambu text-on-bambu' : 'text-gray-500'}`} title={t('inv.viewCards')} onClick={() => setView('cards')}><LayoutGrid size={15} /></button>
           <button className={`px-2.5 py-1.5 ${view === 'list' ? 'bg-bambu text-on-bambu' : 'text-gray-500'}`} title={t('inv.viewList')} onClick={() => setView('list')}><List size={15} /></button>
         </div>
+        <button className="btn-ghost py-1.5" title={t('lab.hint')} onClick={() => void printLabels(filtered.map((x) => x.id))}><QrCode size={15} /> {t('lab.button')}</button>
         <button className="btn-primary py-1.5" onClick={() => { setEditing(null); setModalOpen(true) }}>
           <Plus size={16} /> {t('inv.addSpool')}
         </button>

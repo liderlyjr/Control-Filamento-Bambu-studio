@@ -4,6 +4,7 @@ import { join } from 'path'
 import { writeFileSync, mkdirSync, existsSync } from 'fs'
 import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, sharedFileIn, onConflicts, clearConflicts, restoreBackup, backupFolder, readBackup } from './store'
 import { makeXlsx, makeReportHtml, makePdf } from './export'
+import { makeLabelsHtml } from './labels'
 import { buildTables } from '../shared/export-tables'
 import { readPrintFile, recentStudioProjects } from './threemf'
 import { applyMobileOps, MOBILE_FILE_PREFIX, type MobileFile } from '../shared/mobile-ops'
@@ -515,6 +516,27 @@ function registerIpc(): void {
       const tables = buildTables(loadData())
       const buf = kind === 'xlsx' ? makeXlsx(tables) : await makePdf(makeReportHtml(tables, 'Nuum Lab · Control de filamento', new Date().toLocaleDateString('es-ES', { dateStyle: 'long' })))
       writeFileSync(res.filePath, buf)
+      return { ok: true, file: res.filePath }
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message ?? e) }
+    }
+  })
+
+  ipcMain.handle('app:version', () => app.getVersion())
+
+  // --- Etiquetas con QR para las bobinas ---
+  ipcMain.handle('labels:print', async (_e, ids: string[]) => {
+    if (!mainWindow) return { ok: false, canceled: true }
+    const spools = loadData().spools.filter((s) => ids.includes(s.id))
+    if (!spools.length) return { ok: false, error: 'No hay bobinas' }
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: 'Guardar etiquetas',
+      defaultPath: join(app.getPath('documents'), `Etiquetas bobinas ${new Date().toISOString().slice(0, 10)}.pdf`),
+      filters: [{ name: 'PDF', extensions: ['pdf'] }]
+    })
+    if (res.canceled || !res.filePath) return { ok: false, canceled: true }
+    try {
+      writeFileSync(res.filePath, await makePdf(await makeLabelsHtml(spools), false))
       return { ok: true, file: res.filePath }
     } catch (e: any) {
       return { ok: false, error: String(e?.message ?? e) }

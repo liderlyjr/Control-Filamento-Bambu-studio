@@ -234,6 +234,8 @@ export interface AppSettings {
   lang?: 'tr' | 'en' | 'es'
   /** İlk açılış turu tamamlandı/atlandı mı */
   tourDone?: boolean
+  /** Asistente de configuración inicial hecho o saltado en este PC. */
+  setupDone?: boolean
   /** Avisar al empezar una impresión si alguna bobina no tiene gramos suficientes. */
   warnBeforePrint?: boolean
   /** Descontar solo los gramos de la bobina al terminar cada impresión. */

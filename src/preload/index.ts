@@ -91,6 +91,8 @@ const api = {
     ipcRenderer.invoke('mw:searchBrowser', keyword, scrolls),
 
   exportData: (kind: 'xlsx' | 'pdf'): Promise<{ ok: boolean; canceled?: boolean; file?: string; error?: string }> => ipcRenderer.invoke('export:data', kind),
+  printLabels: (ids: string[]): Promise<{ ok: boolean; canceled?: boolean; file?: string; error?: string }> => ipcRenderer.invoke('labels:print', ids),
+  appVersion: (): Promise<string> => ipcRenderer.invoke('app:version'),
   pickJob: (): Promise<JobResult> => ipcRenderer.invoke('job:pick'),
   /** Archivo arrastrado a la ventana: su ruta en el disco. */
   readJobFile: (file: File): Promise<JobResult> => ipcRenderer.invoke('job:read', webUtils.getPathForFile(file)),

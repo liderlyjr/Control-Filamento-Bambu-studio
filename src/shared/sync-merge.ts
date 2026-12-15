@@ -7,7 +7,7 @@ const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.str
 
 /** Ajustes que dependen de cada PC y nunca se comparten. */
 /** Cada PC tiene su ruta de Bambu Studio, su impresora y su sesión de Bambu (que decide la carpeta del usuario). */
-export const LOCAL_SETTINGS: (keyof AppSettings)[] = ['studioPath', 'printer', 'cloud']
+export const LOCAL_SETTINGS: (keyof AppSettings)[] = ['studioPath', 'printer', 'cloud', 'setupDone']
 
 const withoutStamp = (x: unknown): unknown => {
   if (!x || typeof x !== 'object') return x

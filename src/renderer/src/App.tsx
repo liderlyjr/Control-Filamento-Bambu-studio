@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import nuumLogo from './assets/nuum-logo.svg'
-import { LayoutDashboard, Boxes, Palette, Compass, History, BarChart3, Settings as SettingsIcon, Wifi, WifiOff } from 'lucide-react'
+import { LayoutDashboard, Boxes, Palette, Compass, History, BarChart3, Search, Plus, FileUp, Sun, FileSpreadsheet, FileText, Sparkles, Keyboard, QrCode, Wand2, Settings as SettingsIcon, Wifi, WifiOff } from 'lucide-react'
 import { useData } from './state'
 import { useI18n } from './i18n'
 import { Dashboard } from './pages/Dashboard'
@@ -13,6 +13,9 @@ import { MakerWorld } from './pages/MakerWorld'
 import { useTheme } from './theme'
 import { Splash } from './components/Splash'
 import { Skeleton } from './components/ui'
+import { Palette as CommandPalette, type PaletteItem } from './components/Palette'
+import { WhatsNew } from './components/WhatsNew'
+import { SetupWizard } from './components/SetupWizard'
 import { Shortcuts } from './components/Shortcuts'
 import { Tour } from './components/Tour'
 import { queueJobFile } from './components/PrintCheck'
@@ -35,6 +38,9 @@ export default function App(): React.JSX.Element {
   const { t } = useI18n()
   const { toggle } = useTheme()
   const [help, setHelp] = useState(false)
+  const [pal, setPal] = useState(false)
+  const [news, setNews] = useState(false)
+  const [wizard, setWizard] = useState(false)
 
   useEffect(() => {
     const go = (p: Page, ev?: string): void => {
@@ -46,15 +52,47 @@ export default function App(): React.JSX.Element {
       const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')
       const mod = e.ctrlKey || e.metaKey
       if (e.altKey && /^[1-7]$/.test(e.key)) { const n = NAV[Number(e.key) - 1]; if (n) { e.preventDefault(); go(n.id) } }
+      else if (mod && !e.shiftKey && e.key.toLowerCase() === 'k') { e.preventDefault(); setPal((p) => !p) }
       else if (mod && !e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); go('panel', 'nuum:pick-job') }
       else if (mod && !e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); go('envanter', 'nuum:new-spool') }
       else if (mod && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); toggle() }
       else if (!typing && !mod && !e.altKey && (e.key === '?' || e.key === 'F1')) { e.preventDefault(); setHelp((h) => !h) }
-      else if (e.key === 'Escape') setHelp(false)
+      else if (e.key === 'Escape') { setHelp(false); setPal(false) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [toggle])
+
+  useEffect(() => {
+    if (loaded && !data.settings.setupDone && !data.settings.tourDone) setWizard(true)
+  }, [loaded, data.settings.setupDone, data.settings.tourDone])
+  useEffect(() => {
+    const on = (): void => setWizard(true)
+    window.addEventListener('nuum:wizard', on)
+    return () => window.removeEventListener('nuum:wizard', on)
+  }, [])
+  useEffect(() => {
+    const on = (): void => setNews(true)
+    window.addEventListener('nuum:news', on)
+    return () => window.removeEventListener('nuum:news', on)
+  }, [])
+
+  const goInv = (q: string): void => {
+    setPage('envanter')
+    setTimeout(() => window.dispatchEvent(new CustomEvent('nuum:search', { detail: q })), 80)
+  }
+  const paletteBase: PaletteItem[] = [
+    ...NAV.map((n) => ({ id: 'n' + n.id, group: t('pal.pages'), label: t(n.titleKey), icon: n.icon, run: () => setPage(n.id) })),
+    { id: 'a-new', group: t('pal.actions'), label: t('kb.new'), icon: Plus, run: () => { setPage('envanter'); setTimeout(() => window.dispatchEvent(new Event('nuum:new-spool')), 80) } },
+    { id: 'a-3mf', group: t('pal.actions'), label: t('kb.open'), icon: FileUp, run: () => { setPage('panel'); setTimeout(() => window.dispatchEvent(new Event('nuum:pick-job')), 80) } },
+    { id: 'a-theme', group: t('pal.actions'), label: t('kb.theme'), icon: Sun, run: toggle },
+    { id: 'a-xlsx', group: t('pal.actions'), label: t('exp.xlsx'), icon: FileSpreadsheet, run: () => { void window.api.exportData('xlsx') } },
+    { id: 'a-pdf', group: t('pal.actions'), label: t('exp.pdf'), icon: FileText, run: () => { void window.api.exportData('pdf') } },
+    { id: 'a-lab', group: t('pal.actions'), label: t('lab.button'), icon: QrCode, run: () => { void window.api.printLabels(data.spools.filter((x) => !x.archived).map((x) => x.id)) } },
+    { id: 'a-news', group: t('pal.actions'), label: t('new.title'), icon: Sparkles, run: () => setNews(true) },
+    { id: 'a-keys', group: t('pal.actions'), label: t('kb.title'), icon: Keyboard, run: () => setHelp(true) },
+    { id: 'a-wiz', group: t('pal.actions'), label: t('wiz.title'), icon: Wand2, run: () => setWizard(true) }
+  ]
 
   if (!loaded) {
     return (
@@ -146,6 +184,10 @@ export default function App(): React.JSX.Element {
               })}
             </div>
           </div>
+          <button onClick={() => setPal(true)} className="flex items-center gap-2 rounded-xl border border-ink-600 bg-ink-800 px-3 py-2 text-sm text-gray-500 hover:text-gray-300 hover:border-ink-500 transition-colors w-64">
+            <Search size={15} /> <span className="flex-1 text-left">{t('pal.button')}</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-ink-700/70 text-[10px] font-mono">Ctrl K</kbd>
+          </button>
         </header>
         <div key={page} className="flex-1 overflow-y-auto px-8 py-6 fade-in">
           {page === 'panel' && <Dashboard />}
@@ -158,9 +200,12 @@ export default function App(): React.JSX.Element {
         </div>
       </main>
       <Shortcuts open={help} onClose={() => setHelp(false)} />
+      <CommandPalette open={pal} onClose={() => setPal(false)} base={paletteBase} openSpool={goInv} />
+      <WhatsNew open={news} onClose={() => setNews(false)} />
+      {wizard && <SetupWizard onClose={() => setWizard(false)} goSettings={() => setPage('ayarlar')} />}
       <Splash ready />
 
-      {tourOpen && <Tour onNavigate={(p) => setPage(p as Page)} onClose={endTour} />}
+      {tourOpen && !wizard && <Tour onNavigate={(p) => setPage(p as Page)} onClose={endTour} />}
     </div>
   )
 }

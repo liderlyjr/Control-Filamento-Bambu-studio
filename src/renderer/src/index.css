@@ -336,3 +336,45 @@ svg circle { transition: r 0.6s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ---- 0.3.0: temas de color (el vino es el de siempre) ---- */
+:root[data-accent='blue'] {
+  --c-bambu: 31 78 121;
+  --c-bambu-light: 45 103 155;
+  --c-bambu-dark: 22 58 92;
+}
+:root[data-theme='dark'][data-accent='blue'] {
+  --c-bambu: 127 176 224;
+  --c-bambu-light: 156 196 236;
+  --c-bambu-dark: 95 151 207;
+}
+:root[data-accent='green'] {
+  --c-bambu: 47 93 67;
+  --c-bambu-light: 65 122 90;
+  --c-bambu-dark: 34 68 47;
+}
+:root[data-theme='dark'][data-accent='green'] {
+  --c-bambu: 140 199 160;
+  --c-bambu-light: 166 214 182;
+  --c-bambu-dark: 111 176 135;
+}
+:root[data-accent='orange'] {
+  --c-bambu: 154 74 28;
+  --c-bambu-light: 184 96 45;
+  --c-bambu-dark: 117 54 17;
+}
+:root[data-theme='dark'][data-accent='orange'] {
+  --c-bambu: 232 160 112;
+  --c-bambu-light: 240 183 144;
+  --c-bambu-dark: 217 138 85;
+}
+:root[data-accent='graphite'] {
+  --c-bambu: 46 46 51;
+  --c-bambu-light: 70 70 77;
+  --c-bambu-dark: 31 31 35;
+}
+:root[data-theme='dark'][data-accent='graphite'] {
+  --c-bambu: 201 201 209;
+  --c-bambu-light: 220 220 226;
+  --c-bambu-dark: 176 176 186;
+}
