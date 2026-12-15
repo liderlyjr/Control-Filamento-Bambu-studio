@@ -10,6 +10,7 @@ import { PrintLog } from './pages/PrintLog'
 import { Settings } from './pages/Settings'
 import { MakerWorld } from './pages/MakerWorld'
 import { Tour } from './components/Tour'
+import { queueJobFile } from './components/PrintCheck'
 
 type Page = 'panel' | 'envanter' | 'katalog' | 'makerworld' | 'gecmis' | 'ayarlar'
 
@@ -37,8 +38,18 @@ export default function App(): React.JSX.Element {
 
   const currentTitle = NAV.find((n) => n.id === page)?.titleKey ?? 'title.dashboard'
 
+  // Un 3MF o G-code soltado en cualquier parte de la ventana se comprueba en el Panel.
+  const onDrop = (e: React.DragEvent): void => {
+    e.preventDefault()
+    const f = e.dataTransfer.files[0]
+    if (f && /\.(3mf|gcode)$/i.test(f.name)) {
+      setPage('panel')
+      queueJobFile(f)
+    }
+  }
+
   return (
-    <div className="h-full flex">
+    <div className="h-full flex" onDragOver={(e) => e.preventDefault()} onDrop={onDrop}>
       {/* Sidebar */}
       <aside className="w-60 shrink-0 bg-ink-850/80 border-r border-ink-700/60 flex flex-col">
         <div className="px-5 py-5 flex items-center gap-2.5">

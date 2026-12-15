@@ -1,8 +1,11 @@
-import { app, shell, BrowserWindow, ipcMain, dialog, Menu } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, Menu, Notification } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { writeFileSync, mkdirSync, existsSync } from 'fs'
-import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, sharedFileIn } from './store'
+import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, sharedFileIn, onConflicts, clearConflicts, restoreBackup, backupFolder, readBackup } from './store'
+import { readPrintFile, recentStudioProjects } from './threemf'
+import { handlePrinterState, rememberCheckedJob } from './print-watch'
+import { deductionsCost, deductionsForJob, newlyLow, type CheckResult, type JobFilament } from '../shared/print-job'
 import { mergeData } from '../shared/sync-merge'
 import { readStudioProfiles, findStudioPath } from './studio'
 import { connectPrinter, connectCloud, disconnectPrinter, getAmsState, onAmsState, refreshPrinter } from './printer'
@@ -71,33 +74,31 @@ autoUpdater.on('update-downloaded', async (info) => {
 autoUpdater.on('error', (error) => console.error('[updater] Error:', error))
 
 
-/** Empareja el color/tipo de una impresión Cloud con la bobina más probable del inventario. */
-function matchCloudSpool(filament: { type?: string; color?: string }, spools: Spool[]): Spool | null {
-  const active = spools.filter((s) => !s.archived && s.remainingG > 0)
-  if (!active.length) return null
-  const typed = filament.type
-    ? active.filter((s) => s.type.toLowerCase() === filament.type!.toLowerCase())
-    : active
-  const candidates = typed.length ? typed : active
-  // Un filamento que no está en el inventario no se descuenta de otra bobina.
-  if (!isKnownFilament(filament, spools)) return null
-  const rgb = (hex?: string): [number, number, number] | null => {
-    if (!hex) return null
-    const c = hex.replace('#', '')
-    if (c.length < 6) return null
-    return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)]
-  }
-  const target = rgb(filament.color)
-  if (!target) return candidates[0]
-  let best: Spool | null = null
-  let distance = Infinity
-  for (const spool of candidates) {
-    const color = rgb(spool.colorHex)
-    if (!color) continue
-    const d = Math.sqrt((color[0] - target[0]) ** 2 + (color[1] - target[1]) ** 2 + (color[2] - target[2]) ** 2)
-    if (d < distance) { distance = d; best = spool }
-  }
-  return best ?? candidates[0]
+/** Guarda cambios hechos desde el proceso principal, avisa de poco stock y refresca la ventana. */
+function persist(next: AppData): void {
+  const prev = loadData()
+  saveData(next)
+  notifyLowStock(prev, next)
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('data:changed', next)
+}
+
+function notify(title: string, body: string): void {
+  try {
+    if (Notification.isSupported()) new Notification({ title, body }).show()
+  } catch (e) { console.warn('[notify]', e) }
+}
+
+/** Avisa cuando una bobina baja del umbral de poco stock (una sola vez, al cruzarlo). */
+function notifyLowStock(prev: AppData, next: AppData): void {
+  const threshold = next.settings.lowStockThreshold ?? 150
+  const low = newlyLow(prev.spools, next.spools, threshold)
+  if (!low.length) return
+  const all = next.spools.filter((s) => !s.archived)
+  const lines = low.map((s) => {
+    const spare = all.some((o) => o.id !== s.id && o.remainingG > threshold && o.brand === s.brand && o.material === s.material && o.colorHex.toLowerCase() === s.colorHex.toLowerCase())
+    return `${s.brand} ${s.colorName}: ${Math.round(s.remainingG)} g${spare ? ' (tienes otra de repuesto)' : ' · añadida a la lista de compra'}`
+  })
+  notify(low.length === 1 ? 'Queda poco filamento' : `Queda poco en ${low.length} bobinas`, lines.join('\n'))
 }
 
 function buildCatalog(): CatalogBrand[] {
@@ -163,58 +164,75 @@ async function addUnknownFilaments(data: AppData, tasks: CloudTask[]): Promise<A
   return { ...data, spools: [...added, ...data.spools] }
 }
 
-function importStartupCloudTasks(data: AppData, tasks: CloudTask[]): AppData {
-  const spools = [...data.spools]
+/**
+ * Pasa impresiones de Bambu Cloud al historial y descuenta sus gramos de las bobinas
+ * (por la ranura del AMS si Cloud la indica; si no, por tipo y color). factor < 1 = cancelada a medias.
+ */
+function importCloudTasks(data: AppData, tasks: CloudTask[], factor = 1): AppData {
+  let spools = [...data.spools]
   const printLog = [...data.printLog]
   const imported = new Set(printLog.map((entry) => entry.cloudId).filter(Boolean))
   const now = new Date().toISOString()
+  const defaultPrice = data.settings.defaultPricePerKg ?? 0
   for (const task of tasks) {
     if (imported.has(task.id)) continue
-    const filaments: CloudTask['filaments'] = task.filaments?.length ? task.filaments : [{ grams: task.grams }]
-    const deductions: { spoolId: string; grams: number }[] = []
-    const details: string[] = []
-    let totalGrams = 0
-    for (const filament of filaments) {
-      const grams = Math.max(0, Math.round(
-        typeof filament.grams === 'number' && filament.grams > 0
-          ? filament.grams
-          : filaments.length === 1 ? task.grams : 0
-      ))
-      totalGrams += grams
-      if (filament.type || filament.color) details.push([filament.type, filament.color].filter(Boolean).join(' '))
-      const spool = matchCloudSpool({ type: filament.type, color: filament.color }, spools)
-      if (spool && grams > 0) {
-        deductions.push({ spoolId: spool.id, grams })
-        const index = spools.findIndex((s) => s.id === spool.id)
-        if (index >= 0) {
-          spools[index] = {
-            ...spools[index],
-            remainingG: Math.max(0, Math.round(spools[index].remainingG - grams)),
-            opened: true,
-            updatedAt: now
-          }
-        }
-      }
-    }
-    const entry: PrintLogEntry = {
+    const list = task.filaments?.length ? task.filaments : [{ grams: task.grams }]
+    const filaments: JobFilament[] = list.map((f, i) => ({
+      id: i + 1,
+      type: f.type,
+      color: f.color,
+      trayIndex: f.trayIndex,
+      grams: Math.max(0, typeof f.grams === 'number' && f.grams > 0 ? f.grams : list.length === 1 ? task.grams : 0)
+    }))
+    // Un filamento que no está en el inventario no se descuenta de otra bobina.
+    const known = filaments.filter((f) => f.trayIndex !== undefined || isKnownFilament(f, spools))
+    const deductions = deductionsForJob(known, spools, factor)
+    const cost = deductionsCost(deductions, spools, defaultPrice)
+    const byId = new Map(deductions.map((d) => [d.spoolId, d.grams]))
+    spools = spools.map((s) => (byId.has(s.id) ? { ...s, remainingG: Math.max(0, Math.round(s.remainingG - byId.get(s.id)!)), opened: true, updatedAt: now } : s))
+    const details = filaments.filter((f) => f.type || f.color).map((f) => [f.type, f.color].filter(Boolean).join(' '))
+    printLog.push({
       id: Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4),
       cloudId: task.id,
       date: task.date || now,
       taskName: task.title,
-      grams: totalGrams,
+      grams: Math.round(filaments.reduce((a, f) => a + f.grams, 0) * factor),
       source: 'cloud',
       counted: true,
       deductions: deductions.length ? deductions : undefined,
       spoolId: deductions.length === 1 ? deductions[0].spoolId : undefined,
+      costEUR: cost.costEUR,
+      costApprox: cost.approx,
       detail: details.length ? details.join(', ') : undefined,
       device: task.device,
-      imageUrl: task.imageUrl
-    }
-    printLog.push(entry)
+      imageUrl: task.imageUrl,
+      note: factor < 1 ? `Cancelada al ${Math.round(factor * 100)} %` : undefined
+    })
     imported.add(task.id)
   }
   printLog.sort((a, b) => +new Date(b.date) - +new Date(a.date))
   return { ...data, spools, printLog }
+}
+
+/** Aviso al empezar una impresión: alguna bobina no tiene gramos suficientes. */
+function warnShort(name: string, result: CheckResult, source: string): void {
+  const lines = result.rows.filter((r) => r.status === 'short').map((r) => {
+    const s = r.spool!
+    const alt = r.alternative ? `\n   Tienes otra: ${r.alternative.brand} ${r.alternative.colorName} con ${Math.round(r.alternative.remainingG)} g.` : ''
+    return `• ${s.brand} ${s.material} · ${s.colorName}: necesita ${Math.round(r.filament.grams)} g y quedan ${r.haveG} g (faltan ${-r.afterG} g).${alt}`
+  })
+  notify('No llega el filamento', `«${name}»: ${lines.length === 1 ? lines[0].slice(2) : `${lines.length} bobinas no llegan`}`)
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('print:short', { name, result })
+    void dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: 'No llega el filamento',
+      message: `«${name}» puede quedarse sin filamento.`,
+      detail: `${lines.join('\n')}\n\nDatos de ${source}. Puedes pausar la impresión y cambiar la bobina antes de que se acabe.`,
+      buttons: ['Entendido'],
+      noLink: true
+    })
+  }
 }
 
 /** Consulta Bambu Cloud al iniciar y pregunta qué hacer con las impresiones nuevas. */
@@ -234,7 +252,7 @@ async function syncCloudHistoryOnStartup(): Promise<void> {
     if (!fresh.length) return
 
     if (data.settings.cloudHistoryAutoImport) {
-      saveData(importStartupCloudTasks(await addUnknownFilaments(data, fresh), fresh))
+      persist(importCloudTasks(await addUnknownFilaments(data, fresh), fresh))
       return
     }
     if (!mainWindow || mainWindow.isDestroyed()) return
@@ -253,16 +271,16 @@ async function syncCloudHistoryOnStartup(): Promise<void> {
       noLink: true
     })
     if (answer.response === 0) {
-      saveData(importStartupCloudTasks(await addUnknownFilaments(data, fresh), fresh))
+      persist(importCloudTasks(await addUnknownFilaments(data, fresh), fresh))
     } else if (answer.response === 1) {
       const nextIgnored = [...(data.settings.cloudHistoryIgnoredIds ?? []), ...fresh.map((task) => task.id)]
-      saveData({ ...data, settings: { ...data.settings, cloudHistoryIgnoredIds: [...new Set(nextIgnored)].slice(-300) } })
+      persist({ ...data, settings: { ...data.settings, cloudHistoryIgnoredIds: [...new Set(nextIgnored)].slice(-300) } })
     } else if (answer.response === 2) {
-      const updated = importStartupCloudTasks(await addUnknownFilaments({
+      const updated = importCloudTasks(await addUnknownFilaments({
         ...data,
         settings: { ...data.settings, cloudHistoryAutoImport: true }
       }, fresh), fresh)
-      saveData(updated)
+      persist(updated)
     }
   } catch (error) {
     console.error('[cloud-history] Error al actualizar el historial:', error)
@@ -305,7 +323,22 @@ function createWindow(): void {
 }
 
 // AMS durumunu renderer'a aktif olarak ilet (pencere yıkıldıysa gönderme — kapanışta crash olmasın)
+const watchDeps = {
+  load: () => loadData(),
+  save: (d: AppData) => persist(d),
+  cloudTasks: async (): Promise<CloudTask[] | null> => {
+    const cloud = loadData().settings.cloud
+    if (!cloud?.token) return null
+    const r = await cloudTasks(cloud.token, cloud.region)
+    return r.ok ? (r.tasks ?? []) : null
+  },
+  importCloud: (d: AppData, tasks: CloudTask[], factor: number) => importCloudTasks(d, tasks, factor),
+  warnShort,
+  notify
+}
+
 onAmsState((state) => {
+  handlePrinterState(state, watchDeps)
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
     mainWindow.webContents.send('ams:state', state)
   }
@@ -316,7 +349,9 @@ function registerIpc(): void {
   ipcMain.handle('data:get', () => loadData())
 
   ipcMain.handle('data:save', (_e, data: AppData) => {
+    const prev = loadData()
     saveData(data)
+    notifyLowStock(prev, data)
     return true
   })
 
@@ -430,6 +465,70 @@ function registerIpc(): void {
     setSyncFolder(folder, initial)
     mainWindow.webContents.send('data:changed', initial)
     return getSyncStatus()
+  })
+
+  // --- Comprobar una impresión antes de lanzarla (3MF / G-code) ---
+  ipcMain.handle('job:pick', async () => {
+    if (!mainWindow) return null
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'Elige el proyecto que vas a imprimir',
+      filters: [{ name: 'Bambu Studio', extensions: ['3mf', 'gcode'] }],
+      properties: ['openFile']
+    })
+    if (res.canceled || !res.filePaths[0]) return null
+    try { return { ok: true, job: readPrintFile(res.filePaths[0]) } } catch (e: any) { return { ok: false, error: String(e?.message ?? e) } }
+  })
+  ipcMain.handle('job:read', (_e, file: string) => {
+    try { return { ok: true, job: readPrintFile(file) } } catch (e: any) { return { ok: false, error: String(e?.message ?? e) } }
+  })
+  ipcMain.handle('job:recent', () => recentStudioProjects(loadData().settings.studioPath))
+  ipcMain.handle('job:remember', (_e, name: string, filaments: JobFilament[]) => {
+    rememberCheckedJob(name, filaments)
+    return true
+  })
+
+  // --- Copias de seguridad y conflictos ---
+  ipcMain.handle('backup:openFolder', () => {
+    const dir = backupFolder()
+    mkdirSync(dir, { recursive: true })
+    void shell.openPath(dir)
+    return true
+  })
+  ipcMain.handle('backup:restore', async (_e, file: string) => {
+    if (!mainWindow) return null
+    let preview = ''
+    try {
+      const b = readBackup(file)
+      preview = `La copia tiene ${b.spools.length} bobinas y ${b.printLog.length} impresiones.`
+    } catch { return { ok: false, error: 'No se pudo leer la copia.' } }
+    const answer = await dialog.showMessageBox(mainWindow, {
+      type: 'question',
+      title: 'Restaurar copia',
+      message: '¿Volver el inventario a esta copia?',
+      detail: `${preview}\nEl inventario actual se guarda antes como otra copia, así que puedes deshacerlo. El otro PC recibirá el cambio.`,
+      buttons: ['Restaurar', 'Cancelar'],
+      defaultId: 1,
+      cancelId: 1,
+      noLink: true
+    })
+    if (answer.response !== 0) return { ok: false }
+    const restored = restoreBackup(file)
+    mainWindow.webContents.send('data:changed', restored)
+    return { ok: true }
+  })
+  ipcMain.handle('sync:clearConflicts', () => {
+    clearConflicts()
+    return getSyncStatus()
+  })
+  onConflicts((found) => {
+    const spools = found.filter((c) => c.kind === 'spool')
+    if (spools.length) {
+      notify(
+        'Dos PCs cambiaron lo mismo a la vez',
+        `${spools.map((c) => `${c.label} (${c.detail})`).join('\n')}\nSe quedó la versión más reciente; la otra está guardada en las copias.`
+      )
+    }
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('sync:conflicts', found)
   })
 
   ipcMain.handle('app:openDataFolder', () => {

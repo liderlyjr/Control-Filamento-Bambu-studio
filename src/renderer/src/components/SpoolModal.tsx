@@ -31,6 +31,7 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
   const [opened, setOpened] = useState(false)
   const [rfid, setRfid] = useState('')
   const [notes, setNotes] = useState('')
+  const [price, setPrice] = useState('')
   const [temp, setTemp] = useState<TempProfile | undefined>(undefined)
 
   const isCustomBrand = brand === CUSTOM
@@ -49,6 +50,7 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
       setOpened(editing.opened)
       setRfid(editing.rfidUid ?? '')
       setNotes(editing.notes ?? '')
+      setPrice(editing.priceEUR ? String(editing.priceEUR).replace('.', ',') : '')
       setTemp(editing.temp)
     } else {
       const b = brandGroups.pinned[0] ?? catalog[0]
@@ -65,6 +67,7 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
       setOpened(false)
       setRfid('')
       setNotes('')
+      setPrice('')
     }
   }, [open, editing, catalog])
 
@@ -139,6 +142,7 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
       openedDate: opened ? (editing?.openedDate ?? new Date().toISOString()) : undefined,
       rfidUid: rfid.trim() || undefined,
       notes: notes.trim() || undefined,
+      priceEUR: Number(price.replace(',', '.')) > 0 ? Math.round(Number(price.replace(',', '.')) * 100) / 100 : undefined,
       temp,
       amsUnit: editing?.amsUnit ?? null,
       amsSlot: editing?.amsSlot ?? null
@@ -310,9 +314,23 @@ export function SpoolModal({ open, onClose, editing }: Props): React.JSX.Element
         </div>
       </div>
 
-      <div className="mt-4">
-        <label className="label">{t('spool.note')}</label>
-        <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('common.optional')} />
+      <div className="grid grid-cols-[1fr_180px] gap-4 mt-4">
+        <div>
+          <label className="label">{t('spool.note')}</label>
+          <input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('common.optional')} />
+        </div>
+        <div>
+          <label className="label">{t('spool.price')}</label>
+          <div className="relative">
+            <input className="input pr-8" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^0-9.,]/g, ''))} placeholder="19,99" />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">€</span>
+          </div>
+          {Number(price.replace(',', '.')) > 0 && netWeight > 0 && (
+            <div className="text-[11px] text-gray-500 mt-1">
+              {t('spool.pricePerKg', { p: ((Number(price.replace(',', '.')) / netWeight) * 1000).toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) })}
+            </div>
+          )}
+        </div>
       </div>
 
       {temp && (

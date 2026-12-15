@@ -1,7 +1,6 @@
 import React from 'react'
 import {
   PackageOpen,
-  AlertTriangle,
   Layers,
   Wifi,
   WifiOff,
@@ -14,6 +13,8 @@ import {
   Gauge
 } from 'lucide-react'
 import { useData } from '../state'
+import { PrintCheck } from '../components/PrintCheck'
+import { ShoppingList } from '../components/ShoppingList'
 import { useI18n } from '../i18n'
 import { StatCard, ColorSwatch } from '../components/bits'
 import { textColorFor, clampPct, barColor, isOpened, fmtGrams } from '../lib/ui'
@@ -162,10 +163,15 @@ export function Dashboard(): React.JSX.Element {
         <StatCard
           label={t('dash.lowStock')}
           value={low.length}
-          accent={low.length ? '#ff9f1c' : undefined}
+          accent={low.length ? '#c84b58' : undefined}
           sub={`≤ ${data.settings.lowStockThreshold} g`}
         />
         <StatCard label={t('dash.brands')} value={new Set(spools.map((s) => s.brand)).size} sub={t('dash.types')} />
+      </div>
+
+      <div className="grid grid-cols-2 gap-4 items-start">
+        <PrintCheck />
+        <ShoppingList />
       </div>
 
       {/* Live print */}
@@ -310,38 +316,6 @@ export function Dashboard(): React.JSX.Element {
         {ams.error && <p className="text-xs text-accent-red mt-3">{ams.error}</p>}
       </div>
 
-      {/* Düşük stok */}
-      <div className="card p-5">
-        <div className="flex items-center gap-2 mb-4">
-          <AlertTriangle size={18} className="text-accent-amber" />
-          <h2 className="font-semibold">{t('dash.lowStockAlerts')}</h2>
-        </div>
-        {low.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('dash.allGood')}</p>
-        ) : (
-          <div className="space-y-2">
-            {low.map((s) => {
-              const pct = clampPct(s.remainingG, s.netWeightG)
-              return (
-                <div key={s.id} className="flex items-center gap-3">
-                  <ColorSwatch hex={s.colorHex} size={28} />
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm truncate">
-                      {s.brand} {s.material} · <span className="text-gray-400">{s.colorName}</span>
-                    </div>
-                    <div className="h-1.5 w-full rounded-full bg-ink-900 mt-1 overflow-hidden">
-                      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: barColor(pct) }} />
-                    </div>
-                  </div>
-                  <span className="text-sm font-medium" style={{ color: barColor(pct) }}>
-                    {Math.round(s.remainingG)} g
-                  </span>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
     </div>
   )
 }

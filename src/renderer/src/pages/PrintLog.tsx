@@ -6,6 +6,8 @@ import { ColorSwatch } from '../components/bits'
 import { Modal } from '../components/Modal'
 import type { PrintLogEntry } from '../../../shared/types'
 import { isKnownFilament, spoolFromCatalog } from '../../../shared/filament-match'
+import { entryCost } from '../../../shared/print-job'
+import { euro } from '../components/PrintCheck'
 
 export function PrintLog(): React.JSX.Element {
   const { data, catalog, addSpool, addPrintLog, updatePrintLog, deletePrintLog, applyCloudImport, clearCloudLog, importedCloudIds, updateSettings } =
@@ -48,6 +50,11 @@ export function PrintLog(): React.JSX.Element {
 
   const cloud = data.settings.cloud
   const total = data.printLog.filter((e) => e.counted !== false).reduce((a, e) => a + e.grams, 0)
+  const defaultPrice = data.settings.defaultPricePerKg ?? 0
+  const costs = new Map(data.printLog.map((e) => [e.id, entryCost(e, data.spools, defaultPrice)]))
+  const totalCost = [...costs.values()].reduce((a, c) => a + (c?.costEUR ?? 0), 0)
+  const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
+  const monthCost = data.printLog.filter((e) => +new Date(e.date) >= monthStart).reduce((a, e) => a + (costs.get(e.id)?.costEUR ?? 0), 0)
 
   const fetchCloud = async (): Promise<void> => {
     if (!cloud?.token) {
@@ -137,6 +144,12 @@ export function PrintLog(): React.JSX.Element {
         <div className="text-sm text-gray-400">
           {t('log.totalConsumption')}: <span className="text-gray-100 font-semibold">{Math.round(total)} g</span> ·{' '}
           {data.printLog.length} {t('log.records')}
+          {totalCost > 0 && (
+            <>
+              {' '}· {t('log.totalCost')}: <span className="text-gray-100 font-semibold">{euro(totalCost)}</span>
+              {' '}· {t('log.monthCost')}: <span className="text-gray-100 font-semibold">{euro(monthCost)}</span>
+            </>
+          )}
         </div>
         <div className="flex items-center gap-2">
           {data.printLog.some((e) => e.source === 'cloud') && (
@@ -176,7 +189,7 @@ export function PrintLog(): React.JSX.Element {
             const sp = data.spools.find((s) => s.id === (e.spoolId ?? e.deductions?.[0]?.spoolId))
             const notCounted = e.counted === false
             const sourceLabel =
-              e.source === 'manual' ? t('log.manual') : e.source === 'cloud' ? t('log.cloud') : e.source
+              e.source === 'manual' ? t('log.manual') : e.source === 'cloud' ? t('log.cloud') : e.source === 'studio' ? t('log.studio') : e.source
             return (
               <div key={e.id} className={`flex items-center gap-3 px-4 py-3 ${notCounted ? 'opacity-55' : ''}`}>
                 {e.imageUrl ? (
@@ -201,12 +214,22 @@ export function PrintLog(): React.JSX.Element {
                     {new Date(e.date).toLocaleString(locale)} · {sourceLabel}
                     {e.device ? ` · ${e.device}` : ''}
                     {e.deductions?.length ? ` · ${t('log.deductedFromInv')}` : ''}
+                    {e.note ? ` · ${e.note}` : ''}
                   </div>
                 </div>
-                <div
-                  className={`text-sm font-semibold ${notCounted ? 'text-gray-500 line-through' : 'text-accent-amber'}`}
-                >
-                  -{Math.round(e.grams)} g
+                <div className="text-right">
+                  <div className={`text-sm font-semibold ${notCounted ? 'text-gray-500 line-through' : 'text-accent-amber'}`}>
+                    -{Math.round(e.grams)} g
+                  </div>
+                  {(() => {
+                    const c = costs.get(e.id)
+                    if (!c || c.costEUR <= 0) return null
+                    return (
+                      <div className="text-[11px] text-gray-500" title={c.approx ? t('log.costApprox') : t('log.costReal')}>
+                        {c.approx ? '≈ ' : ''}{euro(c.costEUR)}
+                      </div>
+                    )
+                  })()}
                 </div>
                 <button className="text-gray-600 hover:text-gray-200" onClick={() => openEdit(e)} title={t('common.edit')}>
                   <Pencil size={15} />

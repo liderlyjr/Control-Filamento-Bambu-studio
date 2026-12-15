@@ -14,7 +14,11 @@ import {
   Cloud,
   LogOut,
   Languages,
-  GraduationCap
+  GraduationCap,
+  Scale,
+  ShieldCheck,
+  History,
+  AlertTriangle
 } from 'lucide-react'
 import { useData } from '../state'
 import { useI18n, type Lang } from '../i18n'
@@ -530,8 +534,11 @@ export function Settings(): React.JSX.Element {
         )}
       </div>
 
+      <PrintsCard />
+
       {/* General */}
       <SyncCard />
+      <BackupsCard />
 
       <div className="card p-5">
         <h2 className="font-semibold mb-4">{t('set.general')}</h2>
@@ -631,6 +638,121 @@ function SyncCard(): React.JSX.Element {
         </div>
       </div>
       <p className="text-[11px] text-gray-500 mt-3">{t('sync.howto')}</p>
+    </div>
+  )
+}
+
+function Toggle({ checked, onChange, title, hint }: { checked: boolean; onChange: (v: boolean) => void; title: string; hint: string }): React.JSX.Element {
+  return (
+    <label className="flex items-start gap-2.5 cursor-pointer py-1.5">
+      <input type="checkbox" className="accent-bambu w-4 h-4 mt-0.5" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        <span className="text-sm text-gray-200 block">{title}</span>
+        <span className="text-xs text-gray-500 block">{hint}</span>
+      </span>
+    </label>
+  )
+}
+
+/** Avisos antes de imprimir, descuento al terminar y precio por defecto. */
+function PrintsCard(): React.JSX.Element {
+  const { data, updateSettings } = useData()
+  const { t } = useI18n()
+  const s = data.settings
+  return (
+    <div className="card p-5">
+      <h2 className="font-semibold flex items-center gap-2 mb-3">
+        <Scale size={18} className="text-bambu" /> {t('set.prints')}
+      </h2>
+      <Toggle checked={s.warnBeforePrint !== false} onChange={(v) => updateSettings({ warnBeforePrint: v })} title={t('set.warnBeforePrint')} hint={t('set.warnBeforePrintHint')} />
+      <Toggle checked={s.autoDeductOnFinish !== false} onChange={(v) => updateSettings({ autoDeductOnFinish: v })} title={t('set.autoDeduct')} hint={s.cloud?.token ? t('set.autoDeductHintCloud') : t('set.autoDeductHintLocal')} />
+      <div className="flex items-center gap-3 mt-3">
+        <label className="label mb-0">{t('set.defaultPrice')}</label>
+        <div className="relative">
+          <input
+            type="number"
+            min={0}
+            step={0.5}
+            className="input w-28 pr-12"
+            value={s.defaultPricePerKg ?? 20}
+            onChange={(e) => updateSettings({ defaultPricePerKg: Math.max(0, Number(e.target.value)) })}
+          />
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-500">€/kg</span>
+        </div>
+      </div>
+      <p className="text-xs text-gray-500 mt-1">{t('set.defaultPriceHint')}</p>
+    </div>
+  )
+}
+
+/** Copias diarias del inventario y cambios que pisaron los dos PCs. */
+function BackupsCard(): React.JSX.Element {
+  const { data, updateSettings } = useData()
+  const { t } = useI18n()
+  const [st, setSt] = useState<SyncStatus | null>(null)
+  const load = (): void => { void window.api.getSyncStatus().then(setSt) }
+  useEffect(() => {
+    load()
+    const off = window.api.onConflicts(load)
+    const timer = setInterval(load, 15000)
+    return () => { off(); clearInterval(timer) }
+  }, [])
+  const backups = st?.backups ?? []
+  const conflicts = st?.conflicts ?? []
+  const fmt = (d: string): string => new Date(d).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
+  return (
+    <div className="card p-5">
+      <h2 className="font-semibold flex items-center gap-2 mb-1">
+        <ShieldCheck size={18} className="text-bambu" /> {t('bak.title')}
+      </h2>
+      <p className="text-xs text-gray-500 mb-3">{st?.folder ? t('bak.descShared') : t('bak.descLocal')}</p>
+      <Toggle checked={data.settings.backupsEnabled !== false} onChange={(v) => updateSettings({ backupsEnabled: v })} title={t('bak.enabled')} hint={t('bak.enabledHint')} />
+
+      {conflicts.length > 0 && (
+        <div className="rounded-xl border border-accent-coral/30 bg-accent-coral/5 p-3 mt-3">
+          <div className="flex items-center justify-between mb-1.5">
+            <div className="text-sm font-medium text-accent-coral flex items-center gap-1.5">
+              <AlertTriangle size={15} /> {conflicts.length === 1 ? t('bak.conflict1') : t('bak.conflicts', { n: conflicts.length })}
+            </div>
+            <button className="text-xs text-gray-500 hover:text-gray-300" onClick={() => window.api.clearConflicts().then(setSt)}>
+              {t('bak.dismiss')}
+            </button>
+          </div>
+          <div className="space-y-1">
+            {conflicts.slice(0, 5).map((c, i) => (
+              <div key={i} className="text-xs text-gray-400">
+                <span className="text-gray-200">{c.label}</span> · {c.detail} · {c.kept === 'this-pc' ? t('bak.keptHere') : t('bak.keptOther')} · {fmt(c.at)}
+              </div>
+            ))}
+          </div>
+          <p className="text-[11px] text-gray-500 mt-1.5">{t('bak.conflictHint')}</p>
+        </div>
+      )}
+
+      <div className="mt-3">
+        <div className="flex items-center justify-between mb-1.5">
+          <div className="text-xs text-gray-500 flex items-center gap-1.5"><History size={13} /> {t('bak.list', { n: backups.length })}</div>
+          <button className="btn-ghost py-1 text-xs" onClick={() => window.api.openBackupFolder()}>
+            <FolderOpen size={14} /> {t('bak.openFolder')}
+          </button>
+        </div>
+        {backups.length === 0 ? (
+          <p className="text-xs text-gray-500">{t('bak.none')}</p>
+        ) : (
+          <div className="rounded-xl border border-ink-700/60 divide-y divide-ink-700/60 max-h-56 overflow-y-auto">
+            {backups.slice(0, 12).map((b) => (
+              <div key={b.file} className="flex items-center gap-3 px-3 py-2">
+                <span className={`chip py-0 text-[10px] ${b.kind === 'conflict' ? 'text-accent-coral' : ''}`}>{b.kind === 'conflict' ? t('bak.kindConflict') : t('bak.kindDaily')}</span>
+                <span className="text-xs text-gray-300 flex-1">{fmt(b.date)}</span>
+                <span className="text-[11px] text-gray-500">{Math.max(1, Math.round(b.size / 1024))} KB</span>
+                <button className="text-xs text-bambu hover:underline" onClick={() => window.api.restoreBackup(b.file).then(load)}>
+                  {t('bak.restore')}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

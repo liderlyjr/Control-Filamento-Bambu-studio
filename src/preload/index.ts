@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type {
   AppData,
   SyncStatus,
@@ -11,8 +11,12 @@ import type {
   CloudTask,
   BoundDevice,
   MwModel,
-  MwColor
+  MwColor,
+  SyncConflict
 } from '../shared/types'
+import type { PrintJob, JobFilament, CheckResult } from '../shared/print-job'
+
+type JobResult = { ok: boolean; job?: PrintJob; error?: string } | null
 
 interface LoginResult {
   ok: boolean
@@ -85,6 +89,27 @@ const api = {
     scrolls?: number
   ): Promise<{ ok: boolean; models?: MwModel[]; error?: string }> =>
     ipcRenderer.invoke('mw:searchBrowser', keyword, scrolls),
+
+  pickJob: (): Promise<JobResult> => ipcRenderer.invoke('job:pick'),
+  /** Archivo arrastrado a la ventana: su ruta en el disco. */
+  readJobFile: (file: File): Promise<JobResult> => ipcRenderer.invoke('job:read', webUtils.getPathForFile(file)),
+  readJobPath: (path: string): Promise<JobResult> => ipcRenderer.invoke('job:read', path),
+  recentJobs: (): Promise<{ file: string; name: string; modified: string }[]> => ipcRenderer.invoke('job:recent'),
+  rememberJob: (name: string, filaments: JobFilament[]): Promise<boolean> => ipcRenderer.invoke('job:remember', name, filaments),
+  onPrintShort: (cb: (p: { name: string; result: CheckResult }) => void): (() => void) => {
+    const handler = (_e: unknown, p: { name: string; result: CheckResult }): void => cb(p)
+    ipcRenderer.on('print:short', handler)
+    return () => ipcRenderer.removeListener('print:short', handler)
+  },
+
+  openBackupFolder: (): Promise<boolean> => ipcRenderer.invoke('backup:openFolder'),
+  restoreBackup: (file: string): Promise<{ ok: boolean; error?: string } | null> => ipcRenderer.invoke('backup:restore', file),
+  clearConflicts: (): Promise<SyncStatus> => ipcRenderer.invoke('sync:clearConflicts'),
+  onConflicts: (cb: (c: SyncConflict[]) => void): (() => void) => {
+    const handler = (_e: unknown, c: SyncConflict[]): void => cb(c)
+    ipcRenderer.on('sync:conflicts', handler)
+    return () => ipcRenderer.removeListener('sync:conflicts', handler)
+  },
 
   openDataFolder: (): Promise<boolean> => ipcRenderer.invoke('app:openDataFolder'),
   checkForUpdates: (): Promise<void> => ipcRenderer.invoke('app:checkUpdates'),
