@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History, LayoutGrid, List, ArrowRight, Thermometer, Bed, Wind, Droplets, Box } from 'lucide-react'
 import { useData } from '../state'
 import { useI18n } from '../i18n'
@@ -230,10 +230,10 @@ function TempChips({ spool }: { spool: Spool }): React.JSX.Element {
   )
   return (
     <div className="grid grid-cols-2 gap-1.5">
-      {cell(<Thermometer size={13} className="text-[#c9822b]" />, t('inv.nozzle'), `${tp.nozzleMin}–${tp.nozzleMax} °C`)}
-      {cell(<Bed size={13} className="text-[#3d7fb8]" />, t('inv.bed'), `${tp.bedMin}–${tp.bedMax} °C`)}
+      {cell(<Thermometer size={13} className="text-accent-amber" />, t('inv.nozzle'), `${tp.nozzleMin}–${tp.nozzleMax} °C`)}
+      {cell(<Bed size={13} className="text-accent-blue" />, t('inv.bed'), `${tp.bedMin}–${tp.bedMax} °C`)}
       {cell(<Wind size={13} />, t('inv.fan'), tp.fan)}
-      {cell(<Droplets size={13} className="text-[#3d7fb8]" />, t('inv.drying'), tp.drying)}
+      {cell(<Droplets size={13} className="text-accent-blue" />, t('inv.drying'), tp.drying)}
     </div>
   )
 }
@@ -331,7 +331,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
     >
       {ams && spool.amsSlot != null && (
         <div className="flex items-center gap-1.5 -mb-1">
-          <span className="rounded-full bg-bambu text-[#fcfbf7] px-2.5 py-0.5 text-[11px] font-medium">
+          <span className="rounded-full bg-bambu text-on-bambu px-2.5 py-0.5 text-[11px] font-medium">
             {t('inv.slot', { n: spool.amsSlot + 1 })}{units > 1 ? ` · AMS ${(spool.amsUnit ?? 0) + 1}` : ''}
           </span>
         </div>
@@ -348,9 +348,9 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
           <div className="flex flex-wrap gap-1 mt-2">
             <span className={`${badge} border border-bambu/30 text-bambu`}>{spool.type}</span>
             {low ? (
-              <span className={`${badge} bg-[#f6dcdf] text-[#a83442]`}>{t('inv.lowBadge')}</span>
+              <span className={`${badge} bg-accent-coral/15 text-accent-coral`}>{t('inv.lowBadge')}</span>
             ) : opened ? (
-              <span className={`${badge} bg-[#e3eedf] text-[#3f6b3a]`}>{t('inv.opened')}</span>
+              <span className={`${badge} bg-[#3f7d4e]/15 text-[#3f7d4e]`}>{t('inv.opened')}</span>
             ) : (
               <span className={`${badge} bg-ink-700 text-gray-400`}><Lock size={9} className="inline -mt-px mr-0.5" />{t('inv.sealed')}</span>
             )}
@@ -375,7 +375,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
       </div>
 
       <TempChips spool={spool} />
-      {spool.temp?.enclosure && <div className="text-[11px] text-[#c9822b] -mt-1.5 flex items-center gap-1"><Box size={12} /> {t('temp.enclosure')}</div>}
+      {spool.temp?.enclosure && <div className="text-[11px] text-accent-amber -mt-1.5 flex items-center gap-1"><Box size={12} /> {t('temp.enclosure')}</div>}
       {spool.notes && <div className="text-[11px] text-gray-500 italic truncate -mt-1">{spool.notes}</div>}
 
       <div className="flex items-center gap-1 mt-auto pt-1">
@@ -446,6 +446,11 @@ export function Inventory(): React.JSX.Element {
   const { data, updateSpool, addSpool, catalog, ams } = useData()
   const { t } = useI18n()
   const [modalOpen, setModalOpen] = useState(false)
+  useEffect(() => {
+    const onNew = (): void => { setEditing(null); setModalOpen(true) }
+    window.addEventListener('nuum:new-spool', onNew)
+    return () => window.removeEventListener('nuum:new-spool', onNew)
+  }, [])
   const [editing, setEditing] = useState<Spool | null>(null)
   const [usingSpool, setUsingSpool] = useState<Spool | null>(null)
   const [historySpool, setHistorySpool] = useState<Spool | null>(null)
@@ -484,7 +489,7 @@ export function Inventory(): React.JSX.Element {
   }
   const lowList = data.spools.filter(isLow)
   const kg = (g: number): string => (g / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 }) + ' kg'
-  const shades = ['#4e1a2a', '#8c4a5c', '#c48a95', '#ddd2c1', '#b8aca2']
+  const shades = ['rgb(var(--c-bambu))', '#8c4a5c', '#c48a95', '#ddd2c1', '#b8aca2']
 
   const filtered = data.spools
     .filter((s) => {
@@ -528,7 +533,7 @@ export function Inventory(): React.JSX.Element {
     onHistory: () => setHistorySpool(s)
   })
   const chip = (on: boolean): string =>
-    `whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? 'bg-bambu border-bambu text-[#fcfbf7]' : 'border-ink-600 text-gray-400 hover:text-gray-200'}`
+    `whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition-colors ${on ? 'bg-bambu border-bambu text-on-bambu' : 'border-ink-600 text-gray-400 hover:text-gray-200'}`
   const section = (label: string): React.JSX.Element => (
     <div className="text-[11px] uppercase tracking-[0.08em] text-gray-500 mb-2">{label}</div>
   )
@@ -556,7 +561,7 @@ export function Inventory(): React.JSX.Element {
         </div>
         <button className="card p-4 text-left" onClick={() => setStateFilter(stateFilter === 'low' ? 'all' : 'low')}>
           <div className="text-xs text-gray-500">{t('inv.lowStock')}</div>
-          <div className={`text-2xl font-bold mt-0.5 ${lowList.length ? 'text-[#c84b58]' : ''}`}>{lowList.length}</div>
+          <div className={`text-2xl font-bold mt-0.5 ${lowList.length ? 'text-accent-coral' : ''}`}>{lowList.length}</div>
           <div className="text-[11px] text-gray-500 mt-1 truncate">
             {lowList.length ? lowList.map((s) => `${s.colorName} · ${Math.round(s.remainingG)} g`).join(' · ') : t('inv.noLow', { n: threshold })}
           </div>
@@ -586,8 +591,8 @@ export function Inventory(): React.JSX.Element {
           <option value="recent">{t('inv.sortRecent')}</option>
         </select>
         <div className="flex rounded-xl border border-ink-600 overflow-hidden">
-          <button className={`px-2.5 py-1.5 ${view === 'cards' ? 'bg-bambu text-[#fcfbf7]' : 'text-gray-500'}`} title={t('inv.viewCards')} onClick={() => setView('cards')}><LayoutGrid size={15} /></button>
-          <button className={`px-2.5 py-1.5 ${view === 'list' ? 'bg-bambu text-[#fcfbf7]' : 'text-gray-500'}`} title={t('inv.viewList')} onClick={() => setView('list')}><List size={15} /></button>
+          <button className={`px-2.5 py-1.5 ${view === 'cards' ? 'bg-bambu text-on-bambu' : 'text-gray-500'}`} title={t('inv.viewCards')} onClick={() => setView('cards')}><LayoutGrid size={15} /></button>
+          <button className={`px-2.5 py-1.5 ${view === 'list' ? 'bg-bambu text-on-bambu' : 'text-gray-500'}`} title={t('inv.viewList')} onClick={() => setView('list')}><List size={15} /></button>
         </div>
         <button className="btn-primary py-1.5" onClick={() => { setEditing(null); setModalOpen(true) }}>
           <Plus size={16} /> {t('inv.addSpool')}
@@ -613,7 +618,7 @@ export function Inventory(): React.JSX.Element {
                 {amsSpools.map((s) => <SpoolCard key={s.id} spool={s} low={isLow(s)} ams units={amsUnits} all={data.spools} {...actions(s)} />)}
                 {unknownTrays.map((tr) => (
                   <div key={`u-${tr.unit}-${tr.slot}`} className="rounded-2xl border-2 border-dashed border-bambu/40 bg-bambu/5 p-4 flex flex-col items-center justify-center text-center gap-2 min-h-[260px]">
-                    <span className="rounded-full bg-bambu text-[#fcfbf7] px-2.5 py-0.5 text-[11px] font-medium">
+                    <span className="rounded-full bg-bambu text-on-bambu px-2.5 py-0.5 text-[11px] font-medium">
                       {t('inv.slot', { n: tr.slot + 1 })}{amsUnits > 1 ? ` · AMS ${tr.unit + 1}` : ''}
                     </span>
                     <span className="w-12 h-12 rounded-full border-4 border-[#e2e2df]" style={{ background: tr.colorHex ?? '#999' }} />

@@ -90,6 +90,7 @@ const api = {
   ): Promise<{ ok: boolean; models?: MwModel[]; error?: string }> =>
     ipcRenderer.invoke('mw:searchBrowser', keyword, scrolls),
 
+  exportData: (kind: 'xlsx' | 'pdf'): Promise<{ ok: boolean; canceled?: boolean; file?: string; error?: string }> => ipcRenderer.invoke('export:data', kind),
   pickJob: (): Promise<JobResult> => ipcRenderer.invoke('job:pick'),
   /** Archivo arrastrado a la ventana: su ruta en el disco. */
   readJobFile: (file: File): Promise<JobResult> => ipcRenderer.invoke('job:read', webUtils.getPathForFile(file)),

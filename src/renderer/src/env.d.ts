@@ -70,6 +70,7 @@ export interface RendererApi {
   ) => Promise<{ ok: boolean; models?: MwModel[]; error?: string }>
   openDataFolder: () => Promise<boolean>
   checkForUpdates: () => Promise<void>
+  exportData: (kind: 'xlsx' | 'pdf') => Promise<{ ok: boolean; canceled?: boolean; file?: string; error?: string }>
   pickJob: () => Promise<JobResult>
   readJobFile: (file: File) => Promise<JobResult>
   readJobPath: (path: string) => Promise<JobResult>

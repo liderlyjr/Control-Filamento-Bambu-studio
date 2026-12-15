@@ -33,6 +33,13 @@ export function PrintCheck(): React.JSX.Element {
   const dragDepth = useRef(0)
 
   useEffect(() => {
+    const onPick = (): void => { void load(window.api.pickJob()) }
+    window.addEventListener('nuum:pick-job', onPick)
+    return () => window.removeEventListener('nuum:pick-job', onPick)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
     void window.api.recentJobs().then(setRecent).catch(() => setRecent([]))
   }, [])
 
@@ -158,7 +165,7 @@ export function PrintCheck(): React.JSX.Element {
                 <button
                   key={p.index}
                   onClick={() => setPlate(i)}
-                  className={`px-2.5 py-1 rounded-lg text-xs ${i === plate ? 'bg-bambu text-[#fcfbf7]' : 'bg-ink-750 text-gray-400 hover:text-gray-200'}`}
+                  className={`px-2.5 py-1 rounded-lg text-xs ${i === plate ? 'bg-bambu text-on-bambu' : 'bg-ink-750 text-gray-400 hover:text-gray-200'}`}
                 >
                   {t('check.plate')} {p.index} · {Math.round(p.grams)} g
                 </button>

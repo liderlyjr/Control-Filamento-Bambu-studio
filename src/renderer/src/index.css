@@ -6,6 +6,63 @@
   color-scheme: light;
 }
 
+:root {
+  --c-ink-900: 239 232 220;
+  --c-ink-850: 241 235 225;
+  --c-ink-800: 252 251 247;
+  --c-ink-750: 243 238 229;
+  --c-ink-700: 235 227 214;
+  --c-ink-600: 221 210 193;
+  --c-ink-500: 199 185 163;
+  --c-bambu: 78 26 42;
+  --c-bambu-light: 106 42 61;
+  --c-bambu-dark: 58 18 31;
+  --c-on-bambu: 252 251 247;
+  --c-gray-100: 33 26 23;
+  --c-gray-200: 46 36 32;
+  --c-gray-300: 65 53 47;
+  --c-gray-400: 94 82 75;
+  --c-gray-500: 125 112 106;
+  --c-gray-600: 154 141 133;
+  --c-gray-700: 184 172 162;
+  --c-gray-800: 221 210 193;
+  --c-gray-900: 244 239 230;
+  --c-coral: 200 75 88;
+  --c-amber: 201 130 43;
+  --c-blue: 61 127 184;
+  --c-body-bg: 244 239 230;
+  --c-body-fg: 31 20 16;
+}
+
+[data-theme="dark"] {
+  --c-ink-900: 21 16 14;
+  --c-ink-850: 26 20 17;
+  --c-ink-800: 34 27 24;
+  --c-ink-750: 30 24 21;
+  --c-ink-700: 50 40 36;
+  --c-ink-600: 70 58 52;
+  --c-ink-500: 100 85 76;
+  --c-bambu: 210 122 147;
+  --c-bambu-light: 224 143 166;
+  --c-bambu-dark: 185 94 120;
+  --c-on-bambu: 26 18 16;
+  --c-gray-100: 244 239 230;
+  --c-gray-200: 232 223 210;
+  --c-gray-300: 210 199 184;
+  --c-gray-400: 173 159 147;
+  --c-gray-500: 143 129 118;
+  --c-gray-600: 113 100 89;
+  --c-gray-700: 85 74 65;
+  --c-gray-800: 61 50 44;
+  --c-gray-900: 21 16 14;
+  --c-coral: 229 112 124;
+  --c-amber: 221 154 67;
+  --c-blue: 106 163 214;
+  --c-body-bg: 21 16 14;
+  --c-body-fg: 241 234 223;
+}
+[data-theme="dark"] { color-scheme: dark; }
+
 * {
   -webkit-user-select: none;
   user-select: none;
@@ -26,8 +83,8 @@ body,
 }
 
 body {
-  background: #f4efe6;
-  color: #1f1410;
+  background: rgb(var(--c-body-bg));
+  color: rgb(var(--c-body-fg));
   font-family: Inter, 'Segoe UI', system-ui, sans-serif;
   overflow: hidden;
 }
@@ -40,13 +97,13 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #ddd2c1;
+  background: rgb(var(--c-ink-600));
   border-radius: 6px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #c7b9a3;
+  background: rgb(var(--c-ink-500));
   background-clip: content-box;
 }
 
@@ -160,7 +217,7 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
   }
   .btn-primary {
-    @apply btn bg-bambu text-[#fcfbf7] hover:bg-bambu-light;
+    @apply btn bg-bambu text-on-bambu hover:bg-bambu-light;
   }
   .btn-ghost {
     @apply btn bg-ink-700/60 text-gray-200 hover:bg-ink-600;

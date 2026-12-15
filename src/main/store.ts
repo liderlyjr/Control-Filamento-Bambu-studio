@@ -3,6 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, renameSync, statSyn
 import { join, dirname } from 'path'
 import type { AppData, SyncConflict, SyncStatus } from '../shared/types'
 import { mergeData, sharedView, LOCAL_SETTINGS } from '../shared/sync-merge'
+import { materialPrices, typePrices } from '../shared/stats'
 
 const DATA_FILE = join(app.getPath('userData'), 'filament-data.json')
 const SYNC_CONFIG = join(app.getPath('userData'), 'sync-config.json')
@@ -294,6 +295,19 @@ export function loadData(): AppData {
   return cache!
 }
 
+/** Precio por kilo de cada material junto al inventario: lo lee la calculadora de pedidos. */
+export const MATERIALS_FILE_NAME = 'nuum-materiales.json'
+function writeMaterials(sharedFile: string, data: AppData): void {
+  try {
+    const out = join(dirname(sharedFile), MATERIALS_FILE_NAME)
+    const body = JSON.stringify({ version: 1, defaultPricePerKg: data.settings.defaultPricePerKg ?? 0, types: typePrices(data), materials: materialPrices(data) }, null, 1)
+    if (existsSync(out) && readFileSync(out, 'utf-8') === body) return
+    writeFileSync(out, body, 'utf-8')
+  } catch (e) {
+    console.error('[materiales]', e)
+  }
+}
+
 export function saveData(data: AppData): void {
   const prev = cache
   cache = data
@@ -321,6 +335,7 @@ export function saveData(data: AppData): void {
     const changedOutside = existsSync(file) && statSync(file).mtimeMs !== lastMtime
     if (changedOutside && absorbShared(file)) { if (cache) changeListener?.(cache); return }
     writeShared(file, cache)
+    writeMaterials(file, cache)
   } catch (e) {
     lastError = 'No se pudo guardar en la carpeta compartida; los cambios están a salvo en este PC.'
     console.error('[sync]', e)

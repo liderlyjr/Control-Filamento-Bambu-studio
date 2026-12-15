@@ -5,6 +5,7 @@ import { useI18n } from '../i18n'
 import { ColorSwatch } from './bits'
 import { shoppingList } from '../../../shared/print-job'
 import { euro } from './PrintCheck'
+import { forecast, humanDays } from '../../../shared/stats'
 
 /** Lista de compra: filamentos que se acaban (umbral de Ajustes) y si tienes repuesto. */
 export function ShoppingList(): React.JSX.Element {
@@ -12,6 +13,7 @@ export function ShoppingList(): React.JSX.Element {
   const { t } = useI18n()
   const threshold = data.settings.lowStockThreshold ?? 150
   const { toBuy, covered } = useMemo(() => shoppingList(data.spools, threshold), [data.spools, threshold])
+  const fc = useMemo(() => new Map(forecast(data).map((f) => [f.key, f])), [data])
   const total = toBuy.reduce((a, i) => a + (i.lastPriceEUR ?? 0), 0)
 
   return (
@@ -39,6 +41,10 @@ export function ShoppingList(): React.JSX.Element {
                   <div className="text-sm truncate">
                     {i.brand} {i.material} · <span className="text-gray-400">{i.colorName}</span>
                   </div>
+                  {(() => {
+                    const f = fc.get([i.brand, i.material, i.colorName].join('|').toLowerCase())
+                    return f ? <div className="text-[11px] text-gray-500">{t('shop.runsOut', { d: humanDays(f.daysLeft) })}</div> : null
+                  })()}
                   <div className="h-1.5 w-full rounded-full bg-ink-900 mt-1 overflow-hidden">
                     <div className="h-full rounded-full" style={{ width: `${pct}%`, background: '#c84b58' }} />
                   </div>
