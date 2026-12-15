@@ -1,10 +1,11 @@
 import React, { useMemo } from 'react'
-import { BarChart3, Hourglass, TrendingDown } from 'lucide-react'
+import { BarChart3, Hourglass, TrendingDown, LineChart } from 'lucide-react'
 import { useData } from '../state'
 import { useI18n } from '../i18n'
 import { ColorSwatch, StatCard } from '../components/bits'
 import { monthlyStats, usageBy, spoolLives, forecast, humanDays } from '../../../shared/stats'
 import { euro } from '../components/PrintCheck'
+import { Donut, CHART_COLORS, EmptyState, useMounted } from '../components/ui'
 
 const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 
@@ -22,6 +23,11 @@ export function Stats(): React.JSX.Element {
   const totalEur = months.reduce((a, m) => a + m.eur, 0)
   const cur = months[months.length - 1]
   const top = byMaterial[0]
+  const mounted = useMounted()
+  const totalUsed = byMaterial.reduce((a, r) => a + r.grams, 0)
+  if (!data.printLog.length) {
+    return <div className="card"><EmptyState icon={LineChart} title={t('empty.statsTitle')} text={t('empty.statsText')} /></div>
+  }
 
   return (
     <div className="space-y-5" data-tour="stats">
@@ -44,7 +50,7 @@ export function Stats(): React.JSX.Element {
             return (
               <div key={m.key} className="flex-1 flex flex-col items-center justify-end h-full min-w-0" title={`${m.key}: ${m.grams} g · ${euro(m.eur)}`}>
                 <div className="text-[10px] text-gray-500 mb-1">{m.grams ? `${m.grams}` : ''}</div>
-                <div className="w-full rounded-t-md bg-bambu" style={{ height: `${h}%`, opacity: m.grams ? 1 : 0.15 }} />
+                <div className="w-full rounded-t-md bar-grow" style={{ height: `${mounted ? h : 0}%`, opacity: m.grams ? 1 : 0.15, background: m.key === cur.key ? 'rgb(var(--c-coral))' : 'rgb(var(--c-bambu))' }} />
                 <div className="text-[10px] text-gray-500 mt-1.5">{MONTHS_ES[mm]}</div>
                 <div className="text-[10px] text-gray-400">{m.eur ? euro(m.eur) : ''}</div>
               </div>
@@ -57,14 +63,20 @@ export function Stats(): React.JSX.Element {
         <div className="card p-5">
           <h2 className="font-semibold mb-3">{t('stats.usage')}</h2>
           {byMaterial.length === 0 && <p className="text-sm text-gray-500">{t('stats.noData')}</p>}
-          <div className="space-y-2.5">
-            {byMaterial.map((r) => (
-              <div key={r.label}>
-                <div className="flex justify-between text-sm"><span className="truncate">{r.label}</span><span className="text-gray-400">{r.grams} g · {Math.round(r.share * 100)} %</span></div>
-                <div className="h-1.5 rounded-full bg-ink-900 mt-1 overflow-hidden"><div className="h-full rounded-full bg-bambu" style={{ width: `${r.share * 100}%` }} /></div>
+          {byMaterial.length > 0 && (
+            <div className="flex items-center gap-6">
+              <Donut parts={byMaterial.map((r) => ({ label: r.label, value: r.grams }))} center={`${(totalUsed / 1000).toLocaleString('es-ES', { maximumFractionDigits: 1 })} kg`} sub={t('stats.total')} />
+              <div className="flex-1 min-w-0 space-y-2">
+                {byMaterial.map((r, i) => (
+                  <div key={r.label} className="flex items-center gap-2 text-sm">
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ background: CHART_COLORS[i % CHART_COLORS.length] }} />
+                    <span className="truncate flex-1">{r.label}</span>
+                    <span className="text-gray-500 tabular-nums text-xs">{Math.round(r.share * 100)} %</span>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          )}
           {byType.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-4 pt-3 border-t border-ink-700/60">
               {byType.map((r) => (<span key={r.label} className="text-xs px-2.5 py-1 rounded-full bg-ink-800 text-gray-300">{r.label} · {Math.round(r.share * 100)} %</span>))}

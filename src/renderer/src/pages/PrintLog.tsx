@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import { Plus, Trash2, History, RefreshCw, Loader2, AlertCircle, Pencil, X, PackagePlus } from 'lucide-react'
 import { useData, bestSpoolMatch, type CloudImportRow } from '../state'
+import { useToast } from '../components/Toast'
+import { EmptyState } from '../components/ui'
 import { useI18n } from '../i18n'
 import { ColorSwatch } from '../components/bits'
 import { Modal } from '../components/Modal'
@@ -13,6 +15,7 @@ export function PrintLog(): React.JSX.Element {
   const { data, catalog, addSpool, addPrintLog, updatePrintLog, deletePrintLog, applyCloudImport, clearCloudLog, importedCloudIds, updateSettings } =
     useData()
   const { t, lang } = useI18n()
+  const { confirm } = useToast()
   const locale = lang === 'es' ? 'es-ES' : 'en-US'
 
   const [open, setOpen] = useState(false)
@@ -156,10 +159,12 @@ export function PrintLog(): React.JSX.Element {
             <button
               className="btn-ghost text-gray-500"
               onClick={() => {
-                if (confirm(t('log.confirmClear'))) {
-                  clearCloudLog()
-                  setImportMsg(null)
-                }
+                void confirm(t('log.confirmClear'), { danger: true }).then((ok) => {
+                  if (ok) {
+                    clearCloudLog()
+                    setImportMsg(null)
+                  }
+                })
               }}
             >
               <Trash2 size={15} /> {t('log.clearCloud')}
@@ -178,11 +183,7 @@ export function PrintLog(): React.JSX.Element {
       {importMsg && <p className={`text-sm ${importMsg.ok ? 'text-bambu' : 'text-accent-red'}`}>{importMsg.text}</p>}
 
       {data.printLog.length === 0 ? (
-        <div className="card p-12 flex flex-col items-center text-center text-gray-500">
-          <History size={40} className="mb-3 text-gray-700" />
-          <p>{t('log.emptyTitle')}</p>
-          <p className="text-xs mt-1">{t('log.emptyHint')}</p>
-        </div>
+        <div className="card"><EmptyState icon={History} title={t('log.emptyTitle')} text={t('log.emptyHint')} /></div>
       ) : (
         <div className="card divide-y divide-ink-700/50">
           {data.printLog.map((e) => {

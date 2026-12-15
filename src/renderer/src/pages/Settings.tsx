@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { useData } from '../state'
 import { useTheme } from '../theme'
+import { useToast } from '../components/Toast'
 import { useI18n, type Lang } from '../i18n'
 import type { StudioProfile, DiscoveredPrinter, SyncStatus } from '../../../shared/types'
 
@@ -779,12 +780,12 @@ function AppearanceCard(): React.JSX.Element {
 
 function ExportCard(): React.JSX.Element {
   const { t } = useI18n()
-  const [msg, setMsg] = useState<string | null>(null)
+  const { notify } = useToast()
   const run = async (kind: 'xlsx' | 'pdf'): Promise<void> => {
-    setMsg(null)
     const r = await window.api.exportData(kind)
     if (r.canceled) return
-    setMsg(r.ok ? t('exp.done', { f: r.file ?? '' }) : t('exp.error', { e: r.error ?? '' }))
+    if (r.ok) notify(t('exp.done', { f: (r.file ?? '').split(/[\\/]/).pop() ?? '' }))
+    else notify(t('exp.error', { e: r.error ?? '' }), undefined, 'error')
   }
   return (
     <div className="card p-5">
@@ -794,7 +795,6 @@ function ExportCard(): React.JSX.Element {
         <button className="btn-ghost" onClick={() => void run('xlsx')}>{t('exp.xlsx')}</button>
         <button className="btn-ghost" onClick={() => void run('pdf')}>{t('exp.pdf')}</button>
       </div>
-      {msg && <p className="text-xs text-gray-400 mt-2 break-all">{msg}</p>}
     </div>
   )
 }
