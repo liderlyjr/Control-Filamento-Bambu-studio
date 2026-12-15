@@ -21,6 +21,7 @@ import {
   AlertTriangle
 } from 'lucide-react'
 import { useData } from '../state'
+import { useTheme } from '../theme'
 import { useI18n, type Lang } from '../i18n'
 import type { StudioProfile, DiscoveredPrinter, SyncStatus } from '../../../shared/types'
 
@@ -201,7 +202,7 @@ export function Settings(): React.JSX.Element {
                 key={m}
                 onClick={() => setMode(m)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-                  mode === m ? 'bg-bambu text-[#fcfbf7]' : 'text-gray-400 hover:text-gray-200'
+                  mode === m ? 'bg-bambu text-on-bambu' : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
                 {m === 'lan' ? t('set.modeLan') : t('set.modeCloud')}
@@ -440,7 +441,7 @@ export function Settings(): React.JSX.Element {
                     key={r}
                     onClick={() => setCRegion(r)}
                     className={`px-3 py-1 rounded-lg text-xs ${
-                      cRegion === r ? 'bg-bambu text-[#fcfbf7]' : 'text-gray-400 hover:text-gray-200'
+                      cRegion === r ? 'bg-bambu text-on-bambu' : 'text-gray-400 hover:text-gray-200'
                     }`}
                   >
                     {r === 'global' ? t('set.regionGlobal') : t('set.regionChina')}
@@ -535,6 +536,8 @@ export function Settings(): React.JSX.Element {
       </div>
 
       <PrintsCard />
+      <AppearanceCard />
+      <ExportCard />
 
       {/* General */}
       <SyncCard />
@@ -553,7 +556,7 @@ export function Settings(): React.JSX.Element {
                 key={l}
                 onClick={() => setLang(l)}
                 className={`px-3 py-1 rounded-lg text-xs font-medium ${
-                  lang === l ? 'bg-bambu text-[#fcfbf7]' : 'text-gray-400 hover:text-gray-200'
+                  lang === l ? 'bg-bambu text-on-bambu' : 'text-gray-400 hover:text-gray-200'
                 }`}
               >
                 {l === 'en' ? 'English' : 'Español'}
@@ -606,7 +609,7 @@ function SyncCard(): React.JSX.Element {
       </h2>
       <p className="text-xs text-gray-500 mb-4">{t('sync.desc')}</p>
       <div className={`rounded-xl border p-3.5 flex items-center gap-3 ${on ? 'border-bambu/30 bg-bambu/5' : 'border-ink-600'}`}>
-        <div className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${on ? 'bg-bambu text-[#fcfbf7]' : 'bg-ink-700 text-gray-500'}`}>
+        <div className={`w-9 h-9 rounded-lg grid place-items-center shrink-0 ${on ? 'bg-bambu text-on-bambu' : 'bg-ink-700 text-gray-500'}`}>
           {on ? <Cloud size={17} /> : <CloudOff size={17} />}
         </div>
         <div className="flex-1 min-w-0">
@@ -615,7 +618,7 @@ function SyncCard(): React.JSX.Element {
             {on ? st?.file : t('sync.offHint')}
           </div>
           {on && (
-            <div className={`text-[11px] mt-0.5 ${st?.user ? 'text-gray-500' : 'text-[#c9822b]'}`}>
+            <div className={`text-[11px] mt-0.5 ${st?.user ? 'text-gray-500' : 'text-accent-amber'}`}>
               {st?.user ? t('sync.user', { u: st.user }) : t('sync.noUser')}
             </div>
           )}
@@ -753,6 +756,45 @@ function BackupsCard(): React.JSX.Element {
           </div>
         )}
       </div>
+    </div>
+  )
+}
+
+function AppearanceCard(): React.JSX.Element {
+  const { t } = useI18n()
+  const { choice, setChoice } = useTheme()
+  const opts: [typeof choice, string][] = [['auto', 'set.themeAuto'], ['light', 'set.themeLight'], ['dark', 'set.themeDark']]
+  return (
+    <div className="card p-5">
+      <h2 className="font-semibold mb-3">{t('set.appearance')}</h2>
+      <div className="inline-flex rounded-xl bg-ink-900/70 p-1 gap-1">
+        {opts.map(([v, k]) => (
+          <button key={v} onClick={() => setChoice(v)} className={`px-4 py-1.5 rounded-lg text-sm transition-colors ${choice === v ? 'bg-bambu text-on-bambu font-medium' : 'text-gray-400 hover:text-gray-200'}`}>{t(k)}</button>
+        ))}
+      </div>
+      <p className="text-xs text-gray-500 mt-2">{t('set.themeHint')}</p>
+    </div>
+  )
+}
+
+function ExportCard(): React.JSX.Element {
+  const { t } = useI18n()
+  const [msg, setMsg] = useState<string | null>(null)
+  const run = async (kind: 'xlsx' | 'pdf'): Promise<void> => {
+    setMsg(null)
+    const r = await window.api.exportData(kind)
+    if (r.canceled) return
+    setMsg(r.ok ? t('exp.done', { f: r.file ?? '' }) : t('exp.error', { e: r.error ?? '' }))
+  }
+  return (
+    <div className="card p-5">
+      <h2 className="font-semibold mb-1">{t('set.export')}</h2>
+      <p className="text-xs text-gray-500 mb-3">{t('set.exportHint')}</p>
+      <div className="flex gap-2">
+        <button className="btn-ghost" onClick={() => void run('xlsx')}>{t('exp.xlsx')}</button>
+        <button className="btn-ghost" onClick={() => void run('pdf')}>{t('exp.pdf')}</button>
+      </div>
+      {msg && <p className="text-xs text-gray-400 mt-2 break-all">{msg}</p>}
     </div>
   )
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.0] - 2026-12-15
+
+### Añadido
+- **Estadísticas** (página nueva): gramos y euros por mes de los últimos 12 meses, material más usado, cuánto dura cada bobina y previsión por color.
+- **Previsión por color**: según lo que gastas, cuánto aguanta cada filamento («te quedan unos 3 meses a tu ritmo»), también en la lista de compra del Panel.
+- **Modo claro y oscuro** (Ajustes → Apariencia: automático, claro u oscuro). El claro es el beige de siempre.
+- **Atajos de teclado**: Alt+1…7 para cambiar de página, Ctrl+O comprobar un 3MF, Ctrl+N nueva bobina, Ctrl+Shift+D claro/oscuro y «?» para ver la lista.
+- **Exportar a Excel y PDF** (Ajustes → Exportar): inventario, impresiones con su coste, gasto por mes y previsión.
+- **Precios para la calculadora**: junto al inventario se guarda `nuum-materiales.json` con el precio por kilo de cada material (media de tus bobinas con precio) para que la calculadora de pedidos lo use.
+
 ## [0.0.9] - 2026-12-15
 
 ### Cambiado

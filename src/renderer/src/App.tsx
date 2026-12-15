@@ -1,6 +1,6 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import nuumLogo from './assets/nuum-logo.svg'
-import { LayoutDashboard, Boxes, Palette, Compass, History, Settings as SettingsIcon, Wifi, WifiOff } from 'lucide-react'
+import { LayoutDashboard, Boxes, Palette, Compass, History, BarChart3, Settings as SettingsIcon, Wifi, WifiOff } from 'lucide-react'
 import { useData } from './state'
 import { useI18n } from './i18n'
 import { Dashboard } from './pages/Dashboard'
@@ -8,11 +8,14 @@ import { Inventory } from './pages/Inventory'
 import { Catalog } from './pages/Catalog'
 import { PrintLog } from './pages/PrintLog'
 import { Settings } from './pages/Settings'
+import { Stats } from './pages/Stats'
 import { MakerWorld } from './pages/MakerWorld'
+import { useTheme } from './theme'
+import { Shortcuts } from './components/Shortcuts'
 import { Tour } from './components/Tour'
 import { queueJobFile } from './components/PrintCheck'
 
-type Page = 'panel' | 'envanter' | 'katalog' | 'makerworld' | 'gecmis' | 'ayarlar'
+type Page = 'panel' | 'envanter' | 'katalog' | 'makerworld' | 'gecmis' | 'stats' | 'ayarlar'
 
 const NAV: { id: Page; key: string; titleKey: string; icon: React.ElementType }[] = [
   { id: 'panel', key: 'nav.dashboard', titleKey: 'title.dashboard', icon: LayoutDashboard },
@@ -20,6 +23,7 @@ const NAV: { id: Page; key: string; titleKey: string; icon: React.ElementType }[
   { id: 'katalog', key: 'nav.catalog', titleKey: 'title.catalog', icon: Palette },
   { id: 'makerworld', key: 'nav.makerworld', titleKey: 'title.makerworld', icon: Compass },
   { id: 'gecmis', key: 'nav.history', titleKey: 'title.history', icon: History },
+  { id: 'stats', key: 'nav.stats', titleKey: 'title.stats', icon: BarChart3 },
   { id: 'ayarlar', key: 'nav.settings', titleKey: 'title.settings', icon: SettingsIcon }
 ]
 
@@ -27,6 +31,28 @@ export default function App(): React.JSX.Element {
   const [page, setPage] = useState<Page>('panel')
   const { ams, loaded, data, tourOpen, endTour } = useData()
   const { t } = useI18n()
+  const { toggle } = useTheme()
+  const [help, setHelp] = useState(false)
+
+  useEffect(() => {
+    const go = (p: Page, ev?: string): void => {
+      setPage(p)
+      if (ev) setTimeout(() => window.dispatchEvent(new Event(ev)), 80)
+    }
+    const onKey = (e: KeyboardEvent): void => {
+      const el = e.target as HTMLElement | null
+      const typing = !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')
+      const mod = e.ctrlKey || e.metaKey
+      if (e.altKey && /^[1-7]$/.test(e.key)) { const n = NAV[Number(e.key) - 1]; if (n) { e.preventDefault(); go(n.id) } }
+      else if (mod && !e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); go('panel', 'nuum:pick-job') }
+      else if (mod && !e.shiftKey && e.key.toLowerCase() === 'n') { e.preventDefault(); go('envanter', 'nuum:new-spool') }
+      else if (mod && e.shiftKey && e.key.toLowerCase() === 'd') { e.preventDefault(); toggle() }
+      else if (!typing && !mod && !e.altKey && (e.key === '?' || e.key === 'F1')) { e.preventDefault(); setHelp((h) => !h) }
+      else if (e.key === 'Escape') setHelp(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggle])
 
   if (!loaded) {
     return (
@@ -71,7 +97,7 @@ export default function App(): React.JSX.Element {
                 onClick={() => setPage(n.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                   active
-                    ? 'bg-bambu text-[#fcfbf7] font-medium'
+                    ? 'bg-bambu text-on-bambu font-medium'
                     : 'text-gray-400 hover:bg-ink-700/50 hover:text-gray-200'
                 }`}
               >
@@ -114,9 +140,11 @@ export default function App(): React.JSX.Element {
           {page === 'katalog' && <Catalog />}
           {page === 'makerworld' && <MakerWorld />}
           {page === 'gecmis' && <PrintLog />}
+          {page === 'stats' && <Stats />}
           {page === 'ayarlar' && <Settings />}
         </div>
       </main>
+      <Shortcuts open={help} onClose={() => setHelp(false)} />
 
       {tourOpen && <Tour onNavigate={(p) => setPage(p as Page)} onClose={endTour} />}
     </div>

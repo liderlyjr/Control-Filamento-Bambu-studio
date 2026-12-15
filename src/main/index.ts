@@ -3,6 +3,8 @@ import { autoUpdater } from 'electron-updater'
 import { join } from 'path'
 import { writeFileSync, mkdirSync, existsSync } from 'fs'
 import { loadData, saveData, getDataFilePath, getSyncStatus, setSyncFolder, readSharedFile, onExternalChange, sharedFileIn, onConflicts, clearConflicts, restoreBackup, backupFolder, readBackup } from './store'
+import { makeXlsx, makeReportHtml, makePdf } from './export'
+import { buildTables } from '../shared/export-tables'
 import { readPrintFile, recentStudioProjects } from './threemf'
 import { applyMobileOps, MOBILE_FILE_PREFIX, type MobileFile } from '../shared/mobile-ops'
 import { readdirSync, readFileSync, unlinkSync } from 'fs'
@@ -496,6 +498,26 @@ function registerIpc(): void {
     setSyncFolder(folder, initial)
     mainWindow.webContents.send('data:changed', initial)
     return getSyncStatus()
+  })
+
+  // --- Exportar inventario, impresiones y gasto a Excel o PDF ---
+  ipcMain.handle('export:data', async (_e, kind: 'xlsx' | 'pdf') => {
+    if (!mainWindow) return { ok: false, canceled: true }
+    const stamp = new Date().toISOString().slice(0, 10)
+    const res = await dialog.showSaveDialog(mainWindow, {
+      title: kind === 'xlsx' ? 'Exportar a Excel' : 'Exportar informe PDF',
+      defaultPath: join(app.getPath('documents'), `Nuum Lab - Filamento ${stamp}.${kind}`),
+      filters: [kind === 'xlsx' ? { name: 'Excel', extensions: ['xlsx'] } : { name: 'PDF', extensions: ['pdf'] }]
+    })
+    if (res.canceled || !res.filePath) return { ok: false, canceled: true }
+    try {
+      const tables = buildTables(loadData())
+      const buf = kind === 'xlsx' ? makeXlsx(tables) : await makePdf(makeReportHtml(tables, 'Nuum Lab · Control de filamento', new Date().toLocaleDateString('es-ES', { dateStyle: 'long' })))
+      writeFileSync(res.filePath, buf)
+      return { ok: true, file: res.filePath }
+    } catch (e: any) {
+      return { ok: false, error: String(e?.message ?? e) }
+    }
   })
 
   // --- Comprobar una impresión antes de lanzarla (3MF / G-code) ---

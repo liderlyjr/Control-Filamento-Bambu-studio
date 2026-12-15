@@ -157,7 +157,7 @@ export function Dashboard(): React.JSX.Element {
         <StatCard
           label={t('dash.totalRemaining')}
           value={`${(totalRemaining / 1000).toFixed(2)} kg`}
-          accent="#4e1a2a"
+          accent="rgb(var(--c-bambu))"
           sub={`${Math.round(totalRemaining)} g`}
         />
         <StatCard
