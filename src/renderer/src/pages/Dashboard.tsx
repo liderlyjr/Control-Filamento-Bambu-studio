@@ -10,13 +10,21 @@ import {
   Bed,
   Box,
   Clock,
-  Gauge
+  Gauge,
+  Scale,
+  Wallet,
+  AlertTriangle,
+  TrendingDown
 } from 'lucide-react'
 import { useData } from '../state'
 import { PrintCheck } from '../components/PrintCheck'
 import { ShoppingList } from '../components/ShoppingList'
 import { useI18n } from '../i18n'
-import { StatCard, ColorSwatch } from '../components/bits'
+import { ColorSwatch } from '../components/bits'
+import { BigStat } from '../components/ui'
+import { LivePrint } from '../components/LivePrint'
+import { monthlyStats } from '../../../shared/stats'
+import { euro } from '../components/PrintCheck'
 import { textColorFor, clampPct, barColor, isOpened, fmtGrams } from '../lib/ui'
 import type { AmsTray, Spool } from '../../../shared/types'
 
@@ -97,6 +105,16 @@ export function Dashboard(): React.JSX.Element {
   const totalRemaining = spools.reduce((a, s) => a + s.remainingG, 0)
   const opened = spools.filter((s) => isOpened(s)).length
   const low = spools.filter((s) => s.remainingG <= data.settings.lowStockThreshold)
+  const defPrice = data.settings.defaultPricePerKg ?? 0
+  const inv = spools.reduce(
+    (a, s) => {
+      const priced = !!s.priceEUR && s.netWeightG > 0
+      const v = priced ? (s.priceEUR! * s.remainingG) / s.netWeightG : (defPrice * s.remainingG) / 1000
+      return { value: a.value + v, approx: a.approx || !priced }
+    },
+    { value: 0, approx: false }
+  )
+  const cur = React.useMemo(() => monthlyStats(data, 1)[0], [data])
 
   // AMS yuvalarını 0-3 olarak göster (unit 0)
   const unit0 = ams.trays.filter((t) => t.unit === 0).sort((a, b) => a.slot - b.slot)
@@ -152,122 +170,20 @@ export function Dashboard(): React.JSX.Element {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-4 gap-4">
-        <StatCard label={t('dash.totalSpools')} value={spools.length} sub={`${opened} ${t('dash.opened')}`} />
-        <StatCard
-          label={t('dash.totalRemaining')}
-          value={`${(totalRemaining / 1000).toFixed(2)} kg`}
-          accent="rgb(var(--c-bambu))"
-          sub={`${Math.round(totalRemaining)} g`}
-        />
-        <StatCard
-          label={t('dash.lowStock')}
-          value={low.length}
-          accent={low.length ? '#c84b58' : undefined}
-          sub={`≤ ${data.settings.lowStockThreshold} g`}
-        />
-        <StatCard label={t('dash.brands')} value={new Set(spools.map((s) => s.brand)).size} sub={t('dash.types')} />
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 fade-in">
+        <BigStat icon={Scale} label={t('dash.totalGrams')} value={`${Math.round(totalRemaining).toLocaleString('es-ES')} g`} sub={`${(totalRemaining / 1000).toLocaleString('es-ES', { maximumFractionDigits: 2 })} kg · ${spools.length} ${t('dash.spoolsWord')}`} />
+        <BigStat icon={Wallet} label={t('dash.invValue')} value={euro(inv.value)} sub={inv.approx ? t('dash.invApprox') : t('dash.invExact')} />
+        <BigStat icon={AlertTriangle} label={t('dash.lowStock')} value={String(low.length)} sub={`≤ ${data.settings.lowStockThreshold} g`} tone={low.length ? 'warn' : undefined} />
+        <BigStat icon={TrendingDown} label={t('dash.monthSpend')} value={euro(cur.eur)} sub={`${cur.grams} g · ${cur.prints} ${t('stats.prints')}`} />
       </div>
 
-      {/* Live print */}
-      {ams.connected && (
-        <div className="card p-5">
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Activity size={18} className={printing ? 'text-bambu' : 'text-gray-500'} />
-              <h2 className="font-semibold">{t('dash.livePrint')}</h2>
-            </div>
-            {stateLabel && (
-              <span
-                className={`chip ${
-                  ps?.state === 'RUNNING'
-                    ? 'text-bambu'
-                    : ps?.state === 'PAUSE'
-                      ? 'text-accent-amber'
-                      : ps?.state === 'FAILED'
-                        ? 'text-accent-red'
-                        : 'text-gray-400'
-                }`}
-              >
-                {stateLabel}
-              </span>
-            )}
-          </div>
-
-          {!printing ? (
-            <p className="text-sm text-gray-500">{t('dash.idleMsg')}</p>
-          ) : (
-            <div className="space-y-4">
-              {ps?.taskName && <div className="text-sm text-gray-200 truncate font-medium">{ps.taskName}</div>}
-
-              {/* Progress */}
-              <div>
-                <div className="flex items-baseline justify-between mb-1">
-                  <span className="text-2xl font-bold text-bambu">{ps?.percent ?? 0}%</span>
-                  <span className="text-xs text-gray-500">
-                    {ps?.layer != null && ps?.totalLayers != null
-                      ? `${t('dash.layer')} ${ps.layer}/${ps.totalLayers}`
-                      : ''}
-                  </span>
-                </div>
-                <div className="h-2.5 w-full rounded-full bg-ink-900 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-bambu transition-all duration-700"
-                    style={{ width: `${ps?.percent ?? 0}%` }}
-                  />
-                </div>
-              </div>
-
-              {/* Stats row */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="chip justify-center py-1.5">
-                  <Clock size={14} className="text-accent-blue" />
-                  {ps?.remainingMin != null ? fmtMin(ps.remainingMin, lang) : '—'}
-                </div>
-                <div className="chip justify-center py-1.5">
-                  <Thermometer size={14} className="text-accent-amber" />
-                  {Math.round(ps?.nozzleTemp ?? 0)}°
-                  <span className="text-gray-600">/{Math.round(ps?.nozzleTarget ?? 0)}°</span>
-                </div>
-                <div className="chip justify-center py-1.5">
-                  <Bed size={14} className="text-accent-blue" />
-                  {Math.round(ps?.bedTemp ?? 0)}°<span className="text-gray-600">/{Math.round(ps?.bedTarget ?? 0)}°</span>
-                </div>
-                {ps?.chamberTemp != null && ps.chamberTemp > 0 ? (
-                  <div className="chip justify-center py-1.5">
-                    <Box size={14} className="text-gray-400" />
-                    {Math.round(ps.chamberTemp)}°
-                  </div>
-                ) : ps?.speedLevel ? (
-                  <div className="chip justify-center py-1.5">
-                    <Gauge size={14} className="text-gray-400" />
-                    {t(`speed.${ps.speedLevel}`)}
-                  </div>
-                ) : (
-                  <div />
-                )}
-              </div>
-
-              {/* Active filament */}
-              {activeTrayObj &&
-                (() => {
-                  const sp = matchSpool(activeTrayObj)
-                  return (
-                    <div className="flex items-center gap-3 pt-1 border-t border-ink-700/50">
-                      <span className="text-xs text-gray-500">{t('dash.activeFilament')}:</span>
-                      <ColorSwatch hex={sp?.colorHex ?? activeTrayObj.colorHex ?? '#ebe3d6'} size={24} ring />
-                      <span className="text-sm text-gray-200">
-                        {sp ? `${sp.brand} ${sp.colorName}` : (activeTrayObj.brand ?? activeTrayObj.type)}
-                        <span className="text-gray-500">
-                          {' '}
-                          · {t('dash.slot')} {activeTrayObj.slot + 1}
-                        </span>
-                      </span>
-                    </div>
-                  )
-                })()}
-            </div>
-          )}
+      {/* Impresión en curso */}
+      {ams.connected && printing && ps && (
+        <LivePrint ps={ps} tray={activeTrayObj} spool={activeTrayObj ? matchSpool(activeTrayObj) : undefined} />
+      )}
+      {ams.connected && !printing && (
+        <div className="card p-4 flex items-center gap-3 text-sm text-gray-500 fade-in">
+          <Activity size={18} /> {stateLabel ? `${stateLabel} · ` : ''}{t('dash.idleMsg')}
         </div>
       )}
 

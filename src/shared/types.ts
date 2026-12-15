@@ -282,6 +282,10 @@ export interface PrintStatus {
   activeTray?: number
   /** Hız seviyesi: 1 sessiz, 2 standart, 3 spor, 4 çılgın */
   speedLevel?: number
+  /** Gramos del proyecto (del 3MF comprobado), si se conocen. */
+  plannedG?: number
+  /** Filamentos del proyecto con sus gramos y la ranura global del AMS, si se sabe. */
+  plannedFilaments?: { id: number; grams: number; trayIndex?: number }[]
 }
 
 export interface AmsState {

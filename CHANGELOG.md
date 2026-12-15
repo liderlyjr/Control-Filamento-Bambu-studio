@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0] - 2026-12-15
+
+### Cambiado (aspecto)
+- **Logo de Nuum** en el icono de la app (el icono antiguo era otro) y **pantalla de bienvenida** corta con el logo.
+- **Panel**: cuatro cifras grandes arriba (gramos que quedan, valor del inventario, poco stock y gasto del mes) y el AMS en directo debajo.
+- **Impresión en directo** nueva: anillo de progreso, tiempo que falta y a qué hora termina, gramos gastados (con el 3MF comprobado), temperaturas y la bobina en uso con lo que le quedará.
+- **Estadísticas**: anillo por material, barras que crecen con animación y colores de marca.
+- **Bobinas**: carrete con brillo y agujeros, que se vacía según los gramos, y una etiqueta con marca y color.
+- **Avisos flotantes** en lugar de ventanas: las preguntas de borrar y las exportaciones salen como aviso abajo a la derecha.
+- Estados vacíos cuidados, esqueletos mientras carga, transiciones entre páginas, sombras y foco coherentes.
+- Respeta «reducir movimiento» del sistema.
+
 ## [0.1.0] - 2026-12-15
 
 ### Añadido

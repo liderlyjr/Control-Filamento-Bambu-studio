@@ -27,6 +27,13 @@ export function rememberCheckedJob(name: string, filaments: JobFilament[]): void
   checked.set(jobKey(name), { name, filaments, at: Date.now() })
 }
 
+/** Para la vista de impresión en curso: gramos previstos del 3MF que se comprobó con ese nombre. */
+export function plannedFor(task?: string): { plannedG: number; plannedFilaments: { id: number; grams: number; trayIndex?: number }[] } | undefined {
+  const c = checkedFor(task)
+  if (!c) return undefined
+  return { plannedG: Math.round(c.filaments.reduce((a, f) => a + f.grams, 0) * 10) / 10, plannedFilaments: c.filaments.map((f) => ({ id: f.id, grams: f.grams, trayIndex: f.trayIndex })) }
+}
+
 function checkedFor(task?: string): { name: string; filaments: JobFilament[] } | undefined {
   const key = jobKey(task)
   if (!key) return undefined

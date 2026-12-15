@@ -10,7 +10,7 @@ import { applyMobileOps, MOBILE_FILE_PREFIX, type MobileFile } from '../shared/m
 import { readdirSync, readFileSync, unlinkSync } from 'fs'
 import { dirname } from 'path'
 import { getSharedFile } from './store'
-import { handlePrinterState, rememberCheckedJob } from './print-watch'
+import { handlePrinterState, rememberCheckedJob, plannedFor } from './print-watch'
 import { deductionsCost, deductionsForJob, newlyLow, type CheckResult, type JobFilament } from '../shared/print-job'
 import { mergeData } from '../shared/sync-merge'
 import { readStudioProfiles, findStudioPath } from './studio'
@@ -373,7 +373,8 @@ const watchDeps = {
 onAmsState((state) => {
   handlePrinterState(state, watchDeps)
   if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.webContents.isDestroyed()) {
-    mainWindow.webContents.send('ams:state', state)
+    const planned = state.print?.taskName ? plannedFor(state.print.taskName) : undefined
+    mainWindow.webContents.send('ams:state', planned && state.print ? { ...state, print: { ...state.print, ...planned } } : state)
   }
 })
 

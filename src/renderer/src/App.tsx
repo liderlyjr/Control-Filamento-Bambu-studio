@@ -11,6 +11,8 @@ import { Settings } from './pages/Settings'
 import { Stats } from './pages/Stats'
 import { MakerWorld } from './pages/MakerWorld'
 import { useTheme } from './theme'
+import { Splash } from './components/Splash'
+import { Skeleton } from './components/ui'
 import { Shortcuts } from './components/Shortcuts'
 import { Tour } from './components/Tour'
 import { queueJobFile } from './components/PrintCheck'
@@ -56,9 +58,20 @@ export default function App(): React.JSX.Element {
 
   if (!loaded) {
     return (
-      <div className="h-full flex items-center justify-center text-gray-500">
-        <span className="animate-pulse">{t('app.loading')}</span>
-      </div>
+      <>
+        <div className="h-full flex">
+          <aside className="w-60 shrink-0 border-r border-ink-700/60 p-5 space-y-3">
+            <Skeleton className="h-9 w-40" />
+            {[0, 1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-10 w-full" />)}
+          </aside>
+          <main className="flex-1 p-8 space-y-4">
+            <Skeleton className="h-8 w-56" />
+            <div className="grid grid-cols-4 gap-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+            <Skeleton className="h-56" />
+          </main>
+        </div>
+        <Splash ready={false} />
+      </>
     )
   }
 
@@ -134,7 +147,7 @@ export default function App(): React.JSX.Element {
             </div>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto px-8 py-6">
+        <div key={page} className="flex-1 overflow-y-auto px-8 py-6 fade-in">
           {page === 'panel' && <Dashboard />}
           {page === 'envanter' && <Inventory />}
           {page === 'katalog' && <Catalog />}
@@ -145,6 +158,7 @@ export default function App(): React.JSX.Element {
         </div>
       </main>
       <Shortcuts open={help} onClose={() => setHelp(false)} />
+      <Splash ready />
 
       {tourOpen && <Tour onNavigate={(p) => setPage(p as Page)} onClose={endTour} />}
     </div>

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { Plus, Pencil, Trash2, Minus, Search, PackageOpen, Package, Lock, History, LayoutGrid, List, ArrowRight, Thermometer, Bed, Wind, Droplets, Box } from 'lucide-react'
 import { useData } from '../state'
+import { useToast } from '../components/Toast'
+import { EmptyState } from '../components/ui'
 import { useI18n } from '../i18n'
 import { ColorSwatch } from '../components/bits'
 import { isOpened, needsBorder, clampPct } from '../lib/ui'
@@ -201,6 +203,11 @@ function SpoolVisual({ spool, size = 92 }: { spool: Spool; size?: number }): Rea
           <circle cx="50" cy="50" r={rf + 0.9} fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth="1" />
         </>
       )}
+      {/* Agujeros de la brida y brillo */}
+      {[0, 120, 240].map((a) => (
+        <ellipse key={a} cx="50" cy="50" rx="1.8" ry="3.4" fill="#c9c9c4" stroke="#b4b4af" strokeWidth="0.5" transform={`rotate(${a} 50 50) translate(0 -${(outer + 48) / 2 + 0.5})`} opacity={rf > outer - 3 ? 0 : 0.9} />
+      ))}
+      <path d="M14 36 A40 40 0 0 1 40 12" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="2.2" strokeLinecap="round" />
       <circle cx="50" cy="50" r={hub} fill="#e2e2df" stroke="#c4c4bf" strokeWidth="0.8" />
       <circle cx="50" cy="50" r={hub - 4} fill="none" stroke="#cfcfca" strokeWidth="0.6" />
       <circle cx="50" cy="50" r="6.5" fill="#f4efe6" stroke="#bdbdb8" strokeWidth="0.8" />
@@ -319,13 +326,14 @@ function IconBtn({ title, onClick, danger, children }: { title: string; onClick:
 function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: boolean; ams?: boolean; units: number; all: Spool[] } & SpoolActions): React.JSX.Element {
   const { t } = useI18n()
   const { deleteSpool, updateSpool } = useData()
+  const { confirm } = useToast()
   const opened = isOpened(spool)
   const pct = clampPct(spool.remainingG, spool.netWeightG)
   const light = needsBorder(spool.colorHex)
   const badge = 'rounded-md px-1.5 py-0.5 text-[10.5px] font-medium'
   return (
     <div
-      className="card relative p-4 flex flex-col gap-3"
+      className="card card-hover relative p-4 flex flex-col gap-3"
       draggable
       onDragStart={(e) => e.dataTransfer.setData('text/x-spool', spool.id)}
     >
@@ -337,14 +345,18 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
         </div>
       )}
       <div className="flex gap-3.5 items-start">
-        <SpoolVisual spool={spool} />
-        <div className="min-w-0 flex-1 pt-0.5">
-          <div className="text-[11.5px] text-gray-500 truncate">{spool.brand}</div>
-          <div className="font-semibold text-[14px] leading-snug truncate" title={spool.material}>{spool.material}</div>
-          <div className="text-xs text-gray-400 truncate flex items-center gap-1.5 mt-0.5">
-            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: spool.colorHex, boxShadow: light ? 'inset 0 0 0 1px #c7b9a3' : undefined }} />
-            {spool.colorName}
+        <div className="shrink-0" style={{ width: 96 }}>
+          <SpoolVisual spool={spool} size={96} />
+          <div className="mt-2 rounded-md px-1.5 py-1 text-center shadow-sm border" style={{ background: 'rgb(var(--c-ink-750))', borderColor: 'rgb(var(--c-ink-600))' }} title={`${spool.brand} · ${spool.colorName}`}>
+            <div className="text-[9.5px] font-bold uppercase tracking-wide truncate leading-tight">{spool.brand}</div>
+            <div className="text-[10px] text-gray-500 truncate leading-tight flex items-center justify-center gap-1">
+              <span className="w-2 h-2 rounded-full shrink-0" style={{ background: spool.colorHex, boxShadow: light ? 'inset 0 0 0 1px #c7b9a3' : undefined }} />
+              {spool.colorName}
+            </div>
           </div>
+        </div>
+        <div className="min-w-0 flex-1 pt-0.5">
+          <div className="font-semibold text-[15px] leading-snug truncate" title={spool.material}>{spool.material}</div>
           <div className="flex flex-wrap gap-1 mt-2">
             <span className={`${badge} border border-bambu/30 text-bambu`}>{spool.type}</span>
             {low ? (
@@ -355,6 +367,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
               <span className={`${badge} bg-ink-700 text-gray-400`}><Lock size={9} className="inline -mt-px mr-0.5" />{t('inv.sealed')}</span>
             )}
           </div>
+          {spool.priceEUR ? <div className="text-[11px] text-gray-500 mt-2">{spool.priceEUR.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</div> : null}
         </div>
       </div>
 
@@ -368,7 +381,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
         </div>
         <div className="h-2 rounded-full bg-ink-700 overflow-hidden mt-1.5">
           <div
-            className="h-full rounded-full"
+            className="h-full rounded-full bar-grow"
             style={{ width: `${pct}%`, background: low ? '#c84b58' : spool.colorHex, boxShadow: light ? 'inset 0 0 0 1px #c7b9a3' : undefined }}
           />
         </div>
@@ -378,7 +391,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
       {spool.temp?.enclosure && <div className="text-[11px] text-accent-amber -mt-1.5 flex items-center gap-1"><Box size={12} /> {t('temp.enclosure')}</div>}
       {spool.notes && <div className="text-[11px] text-gray-500 italic truncate -mt-1">{spool.notes}</div>}
 
-      <div className="flex items-center gap-1 mt-auto pt-1">
+      <div className="flex items-center gap-0.5 mt-auto pt-1 -mx-1">
         {opened ? (
           <button className="btn-primary py-1 px-2.5 text-xs" onClick={a.onUse}><Minus size={12} /> {t('inv.use')}</button>
         ) : (
@@ -392,7 +405,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
         <IconBtn
           title={t('inv.delete')}
           danger
-          onClick={() => { if (confirm(t('inv.confirmDelete', { name: `${spool.brand} ${spool.colorName}` }))) deleteSpool(spool.id) }}
+          onClick={() => { void confirm(t('inv.confirmDelete', { name: `${spool.brand} ${spool.colorName}` }), { danger: true, yes: t('inv.delete') }).then((ok) => { if (ok) deleteSpool(spool.id) }) }}
         >
           <Trash2 size={14} />
         </IconBtn>
@@ -404,6 +417,7 @@ function SpoolCard({ spool, low, ams, units, all, ...a }: { spool: Spool; low: b
 function SpoolRow({ spool, low, units, all, ...a }: { spool: Spool; low: boolean; units: number; all: Spool[] } & SpoolActions): React.JSX.Element {
   const { t } = useI18n()
   const { deleteSpool } = useData()
+  const { confirm } = useToast()
   const opened = isOpened(spool)
   const pct = clampPct(spool.remainingG, spool.netWeightG)
   const tp = spool.temp
@@ -434,7 +448,7 @@ function SpoolRow({ spool, low, units, all, ...a }: { spool: Spool; low: boolean
         <AmsPicker spool={spool} units={units} all={all} />
         <IconBtn title={t('inv.history')} onClick={a.onHistory}><History size={14} /></IconBtn>
         <IconBtn title={t('inv.edit')} onClick={a.onEdit}><Pencil size={14} /></IconBtn>
-        <IconBtn title={t('inv.delete')} danger onClick={() => { if (confirm(t('inv.confirmDelete', { name: `${spool.brand} ${spool.colorName}` }))) deleteSpool(spool.id) }}><Trash2 size={14} /></IconBtn>
+        <IconBtn title={t('inv.delete')} danger onClick={() => { void confirm(t('inv.confirmDelete', { name: `${spool.brand} ${spool.colorName}` }), { danger: true, yes: t('inv.delete') }).then((ok) => { if (ok) deleteSpool(spool.id) }) }}><Trash2 size={14} /></IconBtn>
       </div>
     </div>
   )
@@ -600,10 +614,13 @@ export function Inventory(): React.JSX.Element {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="card p-12 flex flex-col items-center text-center text-gray-500">
-          <PackageOpen size={40} className="mb-3 text-gray-700" />
-          <p className="mb-1">{data.spools.length ? t('inv.noMatch') : t('inv.emptyTitle')}</p>
-          <p className="text-xs">{data.spools.length ? '' : t('inv.emptyHint')}</p>
+        <div className="card">
+          <EmptyState
+            icon={PackageOpen}
+            title={data.spools.length ? t('inv.noMatch') : t('empty.invTitle')}
+            text={data.spools.length ? undefined : t('empty.invText')}
+            action={data.spools.length ? undefined : <button className="btn-primary" onClick={() => { setEditing(null); setModalOpen(true) }}><Plus size={16} /> {t('inv.addSpool')}</button>}
+          />
         </div>
       ) : view === 'list' ? (
         <div className="card divide-y divide-ink-700/60 overflow-visible">
