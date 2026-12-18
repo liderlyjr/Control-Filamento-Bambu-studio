@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1] - 2026-12-18
+
+### Corregido
+- El AMS ya no pone una bobina usada a 1000 g: si la impresora no sabe cuánto queda (100 %), manda lo que dice tu inventario.
+- Las bobinas Bambu se reconocen aunque las metas giradas (el AMS lee el chip de la otra cara), en vez de salir como bobina nueva.
+- Si tienes una bobina abierta y otra precintada del mismo color, el AMS se queda con la abierta.
+
 ## [0.3.0] - 2026-12-15
 
 ### Añadido

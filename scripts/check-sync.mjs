@@ -168,6 +168,35 @@ try {
   ok('AMS: reconoce cada ranura por RFID o por tipo y color, actualiza gramos con RFID y saca la bobina retirada')
   assert.equal(syncAmsSpools(r.spools, trays, true, now(41)).changed, false)
   ok('AMS: sin cambios en la impresora no se reescribe el inventario')
+
+  // El AMS dice 100 % (no sabe cuánto queda): manda el inventario, no se vuelve a 1000 g.
+  const usada = [sp('verde', 'PLA', '#00AE42', { opened: true, remainingG: 620, rfidUid: 'CARA-A' })]
+  const r100 = syncAmsSpools(usada, [{ unit: 0, slot: 0, empty: false, type: 'PLA', colorHex: '#00AE42', rfidUid: 'CARA-A', remainPercent: 100 }], true, now(42))
+  assert.equal(r100.spools[0].remainingG, 620)
+  assert.equal(r100.spools[0].amsSlot, 0)
+  // Un % útil pero mayor que lo que queda en el inventario tampoco sube los gramos.
+  assert.equal(syncAmsSpools(usada, [{ unit: 0, slot: 0, empty: false, type: 'PLA', colorHex: '#00AE42', rfidUid: 'CARA-A', remainPercent: 80 }], true, now(42)).spools[0].remainingG, 620)
+  ok('AMS: un 100 % (o más de lo que queda) no pisa los gramos del inventario')
+
+  // Bobina Bambu girada: el AMS lee el chip de la otra cara. Se reconoce la misma bobina (no sale como nueva).
+  const rGiro = syncAmsSpools(usada, [{ unit: 0, slot: 2, empty: false, type: 'PLA', colorHex: '#00AE42', rfidUid: 'CARA-B', spoolUuid: 'SERIE1', remainPercent: 100 }], true, now(43))
+  assert.equal(rGiro.unknown.length, 0)
+  assert.equal(rGiro.spools[0].amsSlot, 2)
+  assert.equal(rGiro.spools[0].remainingG, 620)
+  assert.equal(rGiro.spools[0].rfidSpool, 'SERIE1')
+  assert.deepEqual(rGiro.spools[0].rfidTags, ['CARA-B'])
+  const fuera = rGiro.spools.map((s) => ({ ...s, amsUnit: null, amsSlot: null }))
+  const rOtraCara = syncAmsSpools(fuera, [{ unit: 0, slot: 1, empty: false, type: 'PLA', colorHex: '#00AE42', rfidUid: 'CARA-A', spoolUuid: 'SERIE1', remainPercent: 55 }], true, now(44))
+  assert.equal(rOtraCara.spools[0].amsSlot, 1)
+  assert.equal(rOtraCara.spools[0].remainingG, 550)
+  ok('AMS: reconoce la bobina Bambu lea la cara que lea (tray_uuid) y conserva los gramos')
+
+  // Entre una precintada y una abierta del mismo color, se asigna la abierta.
+  const dos = [sp('nueva', 'PLA', '#FFFFFF'), sp('abierta', 'PLA', '#FFFFFF', { opened: true, remainingG: 300 })]
+  const rDos = syncAmsSpools(dos, [{ unit: 0, slot: 0, empty: false, type: 'PLA', colorHex: '#FAFAFA', rfidUid: 'X', remainPercent: 100 }], true, now(45))
+  assert.equal(rDos.spools.find((s) => s.id === 'abierta').amsSlot, 0)
+  assert.equal(rDos.spools.find((s) => s.id === 'abierta').remainingG, 300)
+  ok('AMS: con dos bobinas iguales usa la abierta, no la nueva de 1000 g')
 } finally {
   rmSync(work, { recursive: true, force: true })
 }
