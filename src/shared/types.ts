@@ -122,6 +122,10 @@ export interface Spool {
   amsSlot?: number | null
   /** Bambu RFID etiket kimliği — AMS ile otomatik eşleştirme için */
   rfidUid?: string
+  /** Otros chips RFID vistos de la misma bobina (las Bambu llevan uno en cada cara). */
+  rfidTags?: string[]
+  /** Número de serie de la bobina Bambu (tray_uuid): es el mismo lea el AMS la cara que lea. */
+  rfidSpool?: string
   temp?: TempProfile
   notes?: string
   /** Precio pagado por la bobina (€), para el coste real de cada pieza. */
@@ -258,6 +262,8 @@ export interface AmsTray {
   /** RFID kalan yüzde (-1 = bilinmiyor) */
   remainPercent?: number
   rfidUid?: string
+  /** tray_uuid: número de serie de la bobina Bambu (igual en sus dos chips). */
+  spoolUuid?: string
   nozzleMin?: number
   nozzleMax?: number
   /** Eşleşen envanter spool id'si */

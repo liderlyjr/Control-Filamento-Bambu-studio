@@ -27,6 +27,7 @@ import { monthlyStats } from '../../../shared/stats'
 import { euro } from '../components/PrintCheck'
 import { textColorFor, clampPct, barColor, isOpened, fmtGrams } from '../lib/ui'
 import type { AmsTray, Spool } from '../../../shared/types'
+import { sameRfid } from '../../../shared/ams-sync'
 
 function AmsSlotCard({
   tray,
@@ -139,24 +140,17 @@ export function Dashboard(): React.JSX.Element {
   const rfidOn = data.settings.rfidEnabled !== false
   const matchSpool = (tr: AmsTray): Spool | undefined => {
     if (tr.empty) return undefined
-    if (rfidOn && tr.rfidUid) {
-      const s = spools.find((sp) => sp.rfidUid === tr.rfidUid)
+    if (rfidOn && (tr.rfidUid || tr.spoolUuid)) {
+      const s = spools.find((sp) => sameRfid(sp, tr))
       if (s) return s
     }
     const slot = spools.find((sp) => sp.amsUnit === tr.unit && sp.amsSlot === tr.slot)
     if (slot) return slot
     if (tr.type && tr.colorHex) {
-      const cand = spools.filter((sp) => sp.type.toLowerCase() === tr.type!.toLowerCase())
-      let best: Spool | undefined
-      let bd = 60 // renk eşik (RGB mesafesi)
-      for (const sp of cand) {
-        const d = colorDist(sp.colorHex, tr.colorHex)
-        if (d < bd) {
-          bd = d
-          best = sp
-        }
-      }
-      return best
+      // Mismo tipo y color parecido: primero la bobina ya abierta (la que se está gastando), no una precintada de 1000 g.
+      return spools
+        .filter((sp) => sp.remainingG > 0 && sp.type.toLowerCase() === tr.type!.toLowerCase() && colorDist(sp.colorHex, tr.colorHex) < 60)
+        .sort((a, b) => Number(isOpened(b)) - Number(isOpened(a)) || colorDist(a.colorHex, tr.colorHex) - colorDist(b.colorHex, tr.colorHex))[0]
     }
     return undefined
   }

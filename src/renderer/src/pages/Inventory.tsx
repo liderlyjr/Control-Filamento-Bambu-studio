@@ -12,7 +12,7 @@ import { isOpened, needsBorder, clampPct } from '../lib/ui'
 import { SpoolModal } from '../components/SpoolModal'
 import { Modal } from '../components/Modal'
 import type { Spool, PrintLogEntry, AmsTray } from '../../../shared/types'
-import { syncAmsSpools } from '../../../shared/ams-sync'
+import { syncAmsSpools, rfidGrams } from '../../../shared/ams-sync'
 import { spoolFromCatalog } from '../../../shared/filament-match'
 
 function UsageModal({ spool, onClose }: { spool: Spool | null; onClose: () => void }): React.JSX.Element {
@@ -514,8 +514,8 @@ export function Inventory(): React.JSX.Element {
     : []
   const addFromTray = (tr: AmsTray): void => {
     const base = spoolFromCatalog({ type: tr.type, color: tr.colorHex }, catalog)
-    const remaining = tr.remainPercent !== undefined && tr.remainPercent >= 0 ? Math.round((base.netWeightG * tr.remainPercent) / 100) : base.remainingG
-    addSpool({ ...base, remainingG: remaining, amsUnit: tr.unit, amsSlot: tr.slot, rfidUid: tr.rfidUid, notes: 'Añadida desde el AMS' })
+    const remaining = rfidGrams(base, tr.remainPercent) ?? base.remainingG
+    addSpool({ ...base, remainingG: remaining, amsUnit: tr.unit, amsSlot: tr.slot, rfidUid: tr.rfidUid, rfidSpool: tr.spoolUuid, notes: 'Añadida desde el AMS' })
   }
   const colorFamilies = useMemo(() => {
     const m = new Map<string, number>()

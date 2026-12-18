@@ -91,6 +91,7 @@ function parseReport(payload: any): void {
           colorHex: trayColorToHex(t.tray_color),
           remainPercent: Number.isFinite(remainRaw) ? remainRaw : -1,
           rfidUid: typeof t.tag_uid === 'string' && /[^0]/.test(t.tag_uid) ? t.tag_uid : undefined,
+          spoolUuid: typeof t.tray_uuid === 'string' && /[^0]/.test(t.tray_uuid) ? t.tray_uuid : undefined,
           nozzleMin: t.nozzle_temp_min ? Number(t.nozzle_temp_min) : undefined,
           nozzleMax: t.nozzle_temp_max ? Number(t.nozzle_temp_max) : undefined
         })
